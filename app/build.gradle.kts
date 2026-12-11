@@ -56,4 +56,18 @@ dependencies {
     // Includes the basic, most commonly used icons
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material.icons.extended)
+
+    // viewmodel
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+
+    // Core coroutines support for Android (includes Dispatchers.Main)
+    implementation(libs.kotlinx.coroutines.android)
+
+    implementation(libs.retrofit)
+    implementation(libs.converter.gson)
+    implementation(libs.logging.interceptor)
+
+    debugImplementation(libs.library)
+    releaseImplementation(libs.library.no.op)
 }
