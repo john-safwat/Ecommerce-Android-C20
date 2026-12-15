@@ -1,4 +1,4 @@
-package com.route.ecommercec20.features.auth.data.api
+package com.route.ecommercec20.features.auth.data.datasource.api
 
 import com.route.ecommercec20.features.auth.data.models.AuthResponseDto
 import com.route.ecommercec20.features.auth.data.models.LoginRequestDto

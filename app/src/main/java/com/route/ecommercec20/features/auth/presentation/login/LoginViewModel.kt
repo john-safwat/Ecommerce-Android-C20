@@ -6,8 +6,18 @@ import com.route.ecommercec20.core.utils.isValidEmail
 import com.route.ecommercec20.core.utils.isValidPassword
 import com.route.ecommercec20.features.auth.domain.enitites.User
 import com.route.ecommercec20.features.auth.domain.repo.AuthRepo
+import com.route.ecommercec20.features.auth.domain.use_case.LoginUserUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
-class LoginViewModel : BaseViewModel<LoginState, LoginActions>() {
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class LoginViewModel @Inject constructor(
+    val loginUserUseCase: LoginUserUseCase
+) : BaseViewModel<LoginState, LoginActions>() {
     override fun createState(): LoginState = LoginState()
 
     override fun doAction(action: LoginActions) {
@@ -23,6 +33,16 @@ class LoginViewModel : BaseViewModel<LoginState, LoginActions>() {
             is LoginActions.ChangePasswordVisibilityAction -> {
                 togglePasswordVisibility()
             }
+
+            is LoginActions.LoginUserAction -> {
+                loginUser(action)
+            }
+        }
+    }
+
+    private fun loginUser(action: LoginActions.LoginUserAction) {
+        CoroutineScope(Dispatchers.IO).launch {
+            loginUserUseCase.login(action.email, action.password)
         }
     }
 

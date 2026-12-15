@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt.android)
 }
 
 android {
@@ -70,4 +72,17 @@ dependencies {
 
     debugImplementation(libs.library)
     releaseImplementation(libs.library.no.op)
+
+    // Preferences DataStore (SharedPreferences like APIs)
+    implementation(libs.androidx.datastore.preferences)
+    // Alternatively - without an Android dependency.
+    implementation(libs.androidx.datastore.preferences.core)
+
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+    // For navigation integration / destination scoping
+    implementation(libs.androidx.hilt.navigation.compose)
+
+    // Or lifecycle viewmodel compose artifact (as listed in Android Hilt docs)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 }

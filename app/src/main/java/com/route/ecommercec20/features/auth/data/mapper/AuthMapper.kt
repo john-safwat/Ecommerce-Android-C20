@@ -8,3 +8,9 @@ fun AuthResponseDto.toUser(): User = User(
     email = user?.email ?: "",
     role = user?.role ?: ""
 )
+
+fun AuthResponseDto.UserDto.toUser(): User = User(
+    name = name ?: "",
+    email = email ?: "",
+    role = role ?: ""
+)
