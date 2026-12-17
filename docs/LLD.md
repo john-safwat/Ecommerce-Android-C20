@@ -66,12 +66,13 @@ com.route.ecommercec20/
 │   ├── base/
 │   │   ├── BaseViewModel.kt                # Generic MVI ViewModel base
 │   │   └── Resources.kt                    # Initial / Loading / Success / Error wrapper
-│   ├── composables/
-│   │   ├── Spacing.kt                      # Standardized vertical/horizontal spacers
-│   │   ├── RouteTopSearchBar.kt            # Shared Route logo + search pill + cart badge
-│   │   ├── RouteBottomNavBar.kt            # 4-tab rounded #004182 bottom navigation bar
-│   │   ├── QuantityStepper.kt              # Reusable pill (- count +) control
-│   │   └── ProductCard.kt                  # Shared 2-col product grid card
+│   ├── composobles/                        # Shared UI primitives (note actual package spelling)
+│   │   ├── Spacing.kt                      # [Implemented] Standardized vertical/horizontal spacers
+│   │   ├── RouteBrandHeader.kt             # [Implemented] Shared Route logo + search pill + cart badge
+│   │   ├── RouteBottomNavBar.kt            # [Implemented] 4-tab rounded #004182 bottom navigation bar
+│   │   ├── TabTemplatePlaceholder.kt       # [Implemented] Reusable branded tab placeholder template
+│   │   ├── QuantityStepper.kt              # [Planned] Reusable pill (- count +) control
+│   │   └── ProductCard.kt                  # [Planned] Shared 2-col product grid card
 │   ├── datastore/
 │   │   └── LocalStorageService.kt          # DataStore<Preferences> wrapper (TOKEN, USER)
 │   ├── di/
@@ -103,24 +104,24 @@ com.route.ecommercec20/
     │   ├── domain/                         # User, AuthRepo, LoginUserUseCase, RegisterUserUseCase
     │   └── presentation/                   # login/, register/, forgot_password/, composables/
     ├── commerce/
-    │   ├── data/                           # CatalogApiClient, DTOs, Mappers, CatalogRepoImpl
-    │   ├── domain/                         # Category, SubCategory, Product, CatalogRepo, UseCases
+    │   ├── data/                           # [Planned] CatalogApiClient, DTOs, Mappers, CatalogRepoImpl
+    │   ├── domain/                         # [Planned] Category, SubCategory, Product, CatalogRepo, UseCases
     │   └── presentation/
-    │       ├── main/                       # MainShellView (Scaffold + BottomNav)
-    │       ├── home/                       # HomeView, HomeViewModel, HomeState
-    │       ├── categories/                 # CategoriesView, CategoriesViewModel, CategoriesState
-    │       ├── product_list/               # ProductListView, ProductListViewModel
-    │       └── product_details/            # ProductDetailsView, ProductDetailsViewModel
+    │       ├── main/                       # [Implemented] HomeTab, MainShellView (Scaffold + Header + BottomNav)
+    │       ├── home/                       # [Implemented template] HomeView (+ planned HomeViewModel, HomeState)
+    │       ├── categories/                 # [Implemented template] CategoriesView (+ planned CategoriesViewModel, CategoriesState)
+    │       ├── product_list/               # [Planned] ProductListView, ProductListViewModel
+    │       └── product_details/            # [Planned] ProductDetailsView, ProductDetailsViewModel
     ├── wishlist/
-    │   ├── data/                           # WishlistApiClient, DTOs, WishlistRepoImpl
-    │   ├── domain/                         # WishlistRepo, GetWishlistUseCase, ToggleWishlistUseCase
-    │   └── presentation/                   # WishlistView, WishlistViewModel, WishlistState
+    │   ├── data/                           # [Planned] WishlistApiClient, DTOs, WishlistRepoImpl
+    │   ├── domain/                         # [Planned] WishlistRepo, GetWishlistUseCase, ToggleWishlistUseCase
+    │   └── presentation/                   # [Implemented template] WishlistView (+ planned WishlistViewModel, WishlistState)
     ├── cart/
-    │   ├── data/                           # CartApiClient, DTOs, CartRepoImpl
-    │   ├── domain/                         # Cart, CartItem, CartRepo, Add/Update/Remove/Checkout UseCases
-    │   └── presentation/                   # cart/, checkout/
+    │   ├── data/                           # [Planned] CartApiClient, DTOs, CartRepoImpl
+    │   ├── domain/                         # [Planned] Cart, CartItem, CartRepo, Add/Update/Remove/Checkout UseCases
+    │   └── presentation/                   # [Planned] cart/, checkout/
     └── profile/
-        └── presentation/                   # ProfileView, ProfileViewModel (User info & Logout)
+        └── presentation/                   # [Implemented template] ProfileView (+ planned ProfileViewModel)
 ```
 
 ---
@@ -159,6 +160,15 @@ data class CheckoutRoute(val cartId: String, val totalPrice: Double)
 - `SplashRoute` → `LoginRoute` or `HomeRoute`: `popUpTo<SplashRoute> { inclusive = true }`.
 - `LoginRoute` → `HomeRoute`: `popUpTo<LoginRoute> { inclusive = true }`.
 - `Profile` Logout → `LoginRoute`: `popUpTo(0) { inclusive = true }` after clearing `LocalKey.TOKEN` & `LocalKey.USER`.
+
+### 3.1 Main Tabbed Shell (`HomeRoute` → `MainShellView`)
+Currently implemented routes in `core/routes/AppRoutes.kt` are `LoginRoute`, `RegisterRoute`, and `HomeRoute` (see [03-routing.md](./03-routing.md) and [13-feature-home-shell.md](./13-feature-home-shell.md)).
+
+- `composable<HomeRoute>` in `MainActivity.kt` renders `MainShellView` (`features/commerce/presentation/main/MainShellView.kt`), passing the four feature tab screens via slot lambdas (`homeContent`, `categoriesContent`, `wishlistContent`, `profileContent`) so `commerce`, `wishlist`, and `profile` never import each other.
+- `HomeTab` (`HOME`, `CATEGORIES`, `WISHLIST`, `PROFILE`) drives `RouteBottomNavBar` and toggles `RouteBrandHeader` via `AnimatedVisibility(visible = selectedTab.showsSearchHeader)` (`PROFILE` sets `showsSearchHeader = false`).
+- `selectedTab` and `searchQuery` survive configuration changes via `rememberSaveable`; per-tab UI state is preserved via `rememberSaveableStateHolder().SaveableStateProvider(key = selectedTab.name)`.
+- `BackHandler(enabled = selectedTab != HomeTab.HOME)` returns non-Home tabs to `HomeTab.HOME` before exiting.
+- Shared header, bottom bar, and placeholder primitives are catalogued in [04-theme-and-ui-components.md](./04-theme-and-ui-components.md).
 
 ---
 
