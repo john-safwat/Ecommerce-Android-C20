@@ -1,3 +1,26 @@
 <resources>
     <string name="app_name">EcommerceC20</string>
+
+    <!-- Home Shell & Search -->
+    <string name="home_search_placeholder">what do you search for?</string>
+    <string name="home_search_active_query">Filtering by: %1$s</string>
+    <string name="home_cart_coming_soon">Shopping cart is coming soon</string>
+    <string name="home_search_submitted">Searching for \"%1$s\"</string>
+
+    <!-- Bottom Navigation Tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_categories">Categories</string>
+    <string name="tab_wishlist">Wishlist</string>
+    <string name="tab_profile">Profile</string>
+
+    <!-- Tab Template Subtitles -->
+    <string name="tab_home_placeholder_subtitle">Featured offers, categories, and top products will appear here.</string>
+    <string name="tab_categories_placeholder_subtitle">Browse all categories and subcategories here.</string>
+    <string name="tab_wishlist_placeholder_subtitle">Your saved favorite products will appear here.</string>
+    <string name="tab_profile_placeholder_subtitle">Manage your account, addresses, and orders here.</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_route_logo">Route logo</string>
+    <string name="cd_open_cart">Open shopping cart</string>
+    <string name="cd_clear_search">Clear search</string>
 </resources>

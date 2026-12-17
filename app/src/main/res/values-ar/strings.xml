@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">EcommerceC20</string>
+
+    <!-- Home Shell & Search -->
+    <string name="home_search_placeholder">عمّ تبحث؟</string>
+    <string name="home_search_active_query">البحث عن: %1$s</string>
+    <string name="home_cart_coming_soon">سلة التسوق قريباً</string>
+    <string name="home_search_submitted">جارٍ البحث عن \"%1$s\"</string>
+
+    <!-- Bottom Navigation Tabs -->
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_categories">الفئات</string>
+    <string name="tab_wishlist">المفضلة</string>
+    <string name="tab_profile">حسابي</string>
+
+    <!-- Tab Template Subtitles -->
+    <string name="tab_home_placeholder_subtitle">ستظهر العروض المميزة والفئات وأفضل المنتجات هنا.</string>
+    <string name="tab_categories_placeholder_subtitle">تصفح جميع الفئات والفئات الفرعية هنا.</string>
+    <string name="tab_wishlist_placeholder_subtitle">ستظهر منتجاتك المفضلة المحفوظة هنا.</string>
+    <string name="tab_profile_placeholder_subtitle">أدر حسابك وعناوينك وطلباتك هنا.</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_route_logo">شعار روت</string>
+    <string name="cd_open_cart">فتح سلة التسوق</string>
+    <string name="cd_clear_search">مسح البحث</string>
+</resources>
