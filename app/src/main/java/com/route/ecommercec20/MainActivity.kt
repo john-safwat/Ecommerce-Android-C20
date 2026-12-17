@@ -5,9 +5,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.route.ecommercec20.core.routes.HomeRoute
+import com.route.ecommercec20.core.routes.LoginRoute
+import com.route.ecommercec20.core.routes.RegisterRoute
 import com.route.ecommercec20.core.theme.AppTheme
 import com.route.ecommercec20.core.theme.AppTypo
 import com.route.ecommercec20.features.auth.presentation.login.LoginView
+import com.route.ecommercec20.features.auth.presentation.register.RegisterView
+import com.route.ecommercec20.features.commerce.presentation.home.HomeView
 import dagger.hilt.EntryPoint
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -17,12 +26,41 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme (
-                colorScheme = AppTheme.ColorScheme,
-                typography = AppTypo(),
-                shapes = AppTheme.shapes
-            ){
-                LoginView()
+            AppNavigation()
+        }
+    }
+}
+
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+
+    MaterialTheme(
+        colorScheme = AppTheme.ColorScheme,
+        typography = AppTypo(),
+        shapes = AppTheme.shapes
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = LoginRoute
+        ) {
+            composable<LoginRoute> {
+                LoginView(
+                    onRegisterNav = { navController.navigate(RegisterRoute) },
+                    onHomeNav = {
+                        navController.navigate(HomeRoute) {
+                            popUpTo<LoginRoute> { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable<RegisterRoute> {
+                RegisterView(
+                    onLoginNav = { navController.popBackStack() }
+                )
+            }
+            composable<HomeRoute> {
+                HomeView()
             }
         }
     }

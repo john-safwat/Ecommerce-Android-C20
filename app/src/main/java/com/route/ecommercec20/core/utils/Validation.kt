@@ -15,3 +15,13 @@ private val PASSWORD_REGEX = """^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=
 fun String.isValidPassword(): Boolean {
     return this.isNotBlank() && PASSWORD_REGEX.matches(this)
 }
+
+fun String.isValidName(): Boolean {
+    return this.isNotBlank() && this.trim().length >= 3
+}
+
+private val PHONE_REGEX = Regex("^01[0125][0-9]{8}$")
+
+fun String.isValidPhone(): Boolean {
+    return this.isNotBlank() && PHONE_REGEX.matches(this)
+}

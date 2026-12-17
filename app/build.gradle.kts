@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"
 }
 
 android {
@@ -85,4 +86,8 @@ dependencies {
 
     // Or lifecycle viewmodel compose artifact (as listed in Android Hilt docs)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+
+
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
 }
