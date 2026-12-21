@@ -64,7 +64,12 @@ fun AppNavigation() {
             }
             composable<HomeRoute> {
                 MainShellView(
-                    homeContent = { searchQuery -> HomeView(searchQuery = searchQuery) },
+                    homeContent = { searchQuery, onViewAllCategories ->
+                        HomeView(
+                            searchQuery = searchQuery,
+                            onViewAllCategories = onViewAllCategories,
+                        )
+                    },
                     categoriesContent = { searchQuery -> CategoriesView(searchQuery = searchQuery) },
                     wishlistContent = { searchQuery -> WishlistView(searchQuery = searchQuery) },
                     profileContent = { ProfileView() },

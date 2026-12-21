@@ -19,8 +19,25 @@
     <string name="tab_wishlist_placeholder_subtitle">ستظهر منتجاتك المفضلة المحفوظة هنا.</string>
     <string name="tab_profile_placeholder_subtitle">أدر حسابك وعناوينك وطلباتك هنا.</string>
 
+    <!-- Home Sections -->
+    <string name="home_categories_title">الفئات</string>
+    <string name="home_view_all">عرض الكل</string>
+    <string name="home_section_error">تعذّر تحميل هذا القسم</string>
+    <string name="common_retry">إعادة المحاولة</string>
+    <string name="home_product_coming_soon">تفاصيل المنتج قريباً</string>
+    <string name="home_category_coming_soon">منتجات الفئة قريباً</string>
+    <string name="home_banner_coming_soon">تفاصيل العرض قريباً</string>
+
+    <!-- Product Card -->
+    <string name="product_price_egp">%1$s ج.م</string>
+    <string name="product_review_rating">التقييم (%1$s)</string>
+
     <!-- Accessibility Content Descriptions -->
     <string name="cd_route_logo">شعار روت</string>
     <string name="cd_open_cart">فتح سلة التسوق</string>
     <string name="cd_clear_search">مسح البحث</string>
+    <string name="cd_home_banner">بانر ترويجي %1$d</string>
+    <string name="cd_add_to_favorites">إضافة إلى المفضلة</string>
+    <string name="cd_remove_from_favorites">إزالة من المفضلة</string>
+    <string name="cd_add_to_cart">إضافة إلى السلة</string>
 </resources>

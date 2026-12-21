@@ -90,4 +90,8 @@ dependencies {
 
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+
+    // Image loading (Coil 3)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 }

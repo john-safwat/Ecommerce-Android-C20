@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainShellView(
-    homeContent: @Composable (searchQuery: String) -> Unit,
+    homeContent: @Composable (searchQuery: String, onViewAllCategories: () -> Unit) -> Unit,
     categoriesContent: @Composable (searchQuery: String) -> Unit,
     wishlistContent: @Composable (searchQuery: String) -> Unit,
     profileContent: @Composable () -> Unit,
@@ -116,7 +116,7 @@ fun MainShellView(
         ) {
             saveableStateHolder.SaveableStateProvider(key = selectedTab.name) {
                 when (selectedTab) {
-                    HomeTab.HOME -> homeContent(searchQuery)
+                    HomeTab.HOME -> homeContent(searchQuery) { selectedTab = HomeTab.CATEGORIES }
                     HomeTab.CATEGORIES -> categoriesContent(searchQuery)
                     HomeTab.WISHLIST -> wishlistContent(searchQuery)
                     HomeTab.PROFILE -> profileContent()
@@ -135,7 +135,7 @@ private fun MainShellViewPreview() {
         shapes = AppTheme.shapes,
     ) {
         MainShellView(
-            homeContent = { query ->
+            homeContent = { query, _ ->
                 TabTemplatePlaceholder(
                     icon = Icons.Outlined.Home,
                     title = stringResource(id = R.string.tab_home),

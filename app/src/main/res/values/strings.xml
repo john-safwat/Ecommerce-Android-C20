@@ -19,8 +19,25 @@
     <string name="tab_wishlist_placeholder_subtitle">Your saved favorite products will appear here.</string>
     <string name="tab_profile_placeholder_subtitle">Manage your account, addresses, and orders here.</string>
 
+    <!-- Home Sections -->
+    <string name="home_categories_title">Categories</string>
+    <string name="home_view_all">View All</string>
+    <string name="home_section_error">Couldn\'t load this section</string>
+    <string name="common_retry">Retry</string>
+    <string name="home_product_coming_soon">Product details are coming soon</string>
+    <string name="home_category_coming_soon">Category products are coming soon</string>
+    <string name="home_banner_coming_soon">Offer details are coming soon</string>
+
+    <!-- Product Card -->
+    <string name="product_price_egp">EGP %1$s</string>
+    <string name="product_review_rating">Review (%1$s)</string>
+
     <!-- Accessibility Content Descriptions -->
     <string name="cd_route_logo">Route logo</string>
     <string name="cd_open_cart">Open shopping cart</string>
     <string name="cd_clear_search">Clear search</string>
+    <string name="cd_home_banner">Promotional banner %1$d</string>
+    <string name="cd_add_to_favorites">Add to favorites</string>
+    <string name="cd_remove_from_favorites">Remove from favorites</string>
+    <string name="cd_add_to_cart">Add to cart</string>
 </resources>
