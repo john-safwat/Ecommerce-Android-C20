@@ -116,6 +116,63 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
 - **Purpose:** Reusable centered tab template placeholder showing a `64.dp` circular `primaryContainer` icon badge, localized title and subtitle, and an optional active search-query pill when `searchQuery.isNotBlank()`.
 - **Previews:** `TabTemplatePlaceholderPreview`, `TabTemplatePlaceholderQueryPreview`.
 
+### 2.5 `FavoriteCircleButton`
+- **File:** `app/src/main/java/com/route/ecommercec20/core/composobles/FavoriteCircleButton.kt`
+- **Signature:**
+  ```kotlin
+  @Composable
+  fun FavoriteCircleButton(
+      isFavorite: Boolean,
+      onClick: () -> Unit,
+      modifier: Modifier = Modifier,
+      testTag: String? = null,
+  )
+  ```
+- **Purpose:** Reusable `32.dp` circular surface heart toggle button with `4.dp` elevation, `minimumInteractiveComponentSize()` (`48.dp` touch target), `Role.Button`, and localized add/remove accessibility labels.
+- **Previews:** `FavoriteCircleButtonPreview`, `FavoriteCircleButtonActivePreview`.
+
+### 2.6 `ProductCard`
+- **File:** `app/src/main/java/com/route/ecommercec20/core/composobles/ProductCard.kt`
+- **Signature:**
+  ```kotlin
+  @Composable
+  fun ProductCard(
+      title: String,
+      imageUrl: String,
+      price: Double,
+      rating: Double,
+      onClick: () -> Unit,
+      onFavoriteClick: () -> Unit,
+      onAddToCartClick: () -> Unit,
+      modifier: Modifier = Modifier,
+      priceAfterDiscount: Double? = null,
+      isFavorite: Boolean = false,
+      isAddingToCart: Boolean = false,
+      testTag: String? = null,
+  )
+  ```
+- **Purpose:** Pure `core/` reusable product card accepting primitive parameters only (zero `features/` imports). Renders a `128.dp` Coil 3 `AsyncImage` with `crossfade(true)` and `FavoriteCircleButton` overlay, 1-line ellipsized title, formatted EGP price with optional strikethrough original price when discounted, star rating row, and a `32.dp` circular primary add-to-cart button with loading spinner support.
+- **Previews:** `ProductCardPreview`, `ProductCardDiscountedFavoritePreview`.
+
+### 2.7 `Modifier.shimmerEffect()`
+- **File:** `app/src/main/java/com/route/ecommercec20/core/composobles/shimmer/ShimmerModifier.kt`
+- **Signature:**
+  ```kotlin
+  fun Modifier.shimmerEffect(): Modifier
+  ```
+- **Purpose:** Infinite linear-gradient shimmer animation (`1200ms`, `surfaceContainer` → `surfaceContainerHigh` → `surfaceContainer`) for loading skeleton placeholders.
+
+### 2.8 `PriceFormatter` (`core/utils/`)
+- **File:** `app/src/main/java/com/route/ecommercec20/core/utils/PriceFormatter.kt`
+- **Signatures:**
+  ```kotlin
+  object PriceFormatter {
+      fun formatAmount(amount: Double, locale: Locale = Locale.getDefault()): String
+      fun formatRating(rating: Double, locale: Locale = Locale.getDefault()): String
+  }
+  ```
+- **Purpose:** Locale-aware number formatting utilities for prices (grouping enabled, `0..2` fraction digits) and 1-decimal product ratings (`"%.1f"`).
+
 ---
 
 ## 3. UI Automation `testTag` Registry
@@ -139,6 +196,26 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
 | `screen_categories_tab` | `CategoriesView` | Categories tab content root |
 | `screen_wishlist_tab` | `WishlistView` | Wishlist tab content root |
 | `screen_profile_tab` | `ProfileView` | Profile tab content root |
+| `home_sections_list` | `HomeView` | Root `LazyColumn` of Home sections |
+| `home_banner_<index>` | `BannersHomeFactoryImpl` | Promotional banner image in `HorizontalPager` |
+| `home_categories_view_all` | `CategoriesHomeFactoryImpl` | Clickable "View All" action in Categories header |
+| `home_category_<id>` | `CategoriesHomeFactoryImpl` | Circular category item in 2-row `LazyHorizontalGrid` |
+| `home_product_<id>` | `ProductsHomeFactoryImpl` | `ProductCard` root in Home product carousel |
+| `home_product_<id>_favorite` | `ProductCard` / `FavoriteCircleButton` | Favorite toggle button inside `ProductCard` |
+| `home_product_<id>_add_to_cart` | `ProductCard` | Add-to-cart `+` button inside `ProductCard` |
+| `categories_loading_shimmer` | `CategoriesLoadingShimmer` | Full master-detail shimmer skeleton |
+| `categories_error_view` | `CategoriesErrorView` | Top-level categories error container |
+| `categories_retry_button` | `CategoriesErrorView` | Retry button for top-level categories |
+| `categories_empty_view` | `CategoriesEmptyView` | Empty categories, subcategories, or search matches container |
+| `categories_rail` | `CategoryRail` | Left vertical category rail `LazyColumn` |
+| `categories_rail_item_<id>` | `CategoryRailItem` | Individual category row in the rail |
+| `categories_selected_title` | `CategoriesView` | Selected category title above hero banner |
+| `categories_promo_banner` | `CategoryPromoBanner` | Selected category hero banner |
+| `categories_shop_now_button` | `CategoryPromoBanner` | **Shop Now** button inside hero banner |
+| `categories_subcategories_grid` | `CategoriesView` | 3-column subcategories `LazyVerticalGrid` |
+| `categories_subcategories_error_view` | `CategoriesErrorView` | Subcategories error container |
+| `categories_subcategories_retry_button` | `CategoriesErrorView` | Retry button for subcategories |
+| `categories_subcategory_tile_<id>` | `SubcategoryGridTile` | Subcategory tile inside the 3-column grid |
 
 ---
 
@@ -163,3 +240,29 @@ Default strings live in `app/src/main/res/values/strings.xml` and Arabic RTL tra
 | `cd_route_logo` | `Route logo` | `شعار روت` |
 | `cd_open_cart` | `Open shopping cart` | `فتح سلة التسوق` |
 | `cd_clear_search` | `Clear search` | `مسح البحث` |
+| `home_categories_title` | `Categories` | `الفئات` |
+| `home_view_all` | `View All` | `عرض الكل` |
+| `home_section_error` | `Couldn't load this section` | `تعذّر تحميل هذا القسم` |
+| `common_retry` | `Retry` | `إعادة المحاولة` |
+| `home_product_coming_soon` | `Product details are coming soon` | `تفاصيل المنتج قريباً` |
+| `home_category_coming_soon` | `Category products are coming soon` | `منتجات الفئة قريباً` |
+| `home_banner_coming_soon` | `Offer details are coming soon` | `تفاصيل العرض قريباً` |
+| `product_price_egp` | `EGP %1$s` | `%1$s ج.م` |
+| `product_review_rating` | `Review (%1$s)` | `التقييم (%1$s)` |
+| `cd_home_banner` | `Promotional banner %1$d` | `بانر ترويجي %1$d` |
+| `cd_add_to_favorites` | `Add to favorites` | `إضافة إلى المفضلة` |
+| `cd_remove_from_favorites` | `Remove from favorites` | `إزالة من المفضلة` |
+| `cd_add_to_cart` | `Add to cart` | `إضافة إلى السلة` |
+| `categories_shop_now` | `Shop Now` | `تسوق الآن` |
+| `categories_shop_all` | `Shop All` | `تسوق الكل` |
+| `categories_error_title` | `Couldn't load categories` | `تعذّر تحميل الفئات` |
+| `categories_subcategories_error_title` | `Couldn't load subcategories` | `تعذّر تحميل الفئات الفرعية` |
+| `categories_empty_title` | `No categories available` | `لا توجد فئات متاحة` |
+| `categories_empty_subtitle` | `Please check back later for new collections.` | `يرجى المحاولة لاحقاً للاطلاع على التشكيلات الجديدة.` |
+| `categories_subcategories_empty_title` | `No subcategories found` | `لا توجد فئات فرعية` |
+| `categories_subcategories_empty_subtitle` | `Explore all products available in this category.` | `تصفح جميع المنتجات المتاحة ضمن هذه الفئة.` |
+| `categories_search_empty_title` | `No matching subcategories` | `لا توجد فئات فرعية مطابقة` |
+| `categories_search_empty_subtitle` | `Try another keyword or clear your search.` | `جرّب كلمة بحث أخرى أو امسح البحث.` |
+| `categories_products_coming_soon` | `Category products are coming soon` | `منتجات الفئة قريباً` |
+| `cd_category_banner` | `%1$s promotional banner` | `بانر ترويجي لفئة %1$s` |
+| `cd_subcategory_item` | `%1$s subcategory` | `الفئة الفرعية %1$s` |

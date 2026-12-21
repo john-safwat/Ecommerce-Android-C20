@@ -7,6 +7,7 @@
 | **Architecture Pattern** | Feature-based Clean Architecture + Unidirectional Data Flow (MVI / MVVM) |
 | **Language & UI** | Kotlin 2.2.10, Jetpack Compose (BOM `2026.02.01`), Material 3 |
 | **DI / Async / Networking** | Dagger Hilt 2.61 (KSP), Coroutines & Flow, Retrofit 3.0.0 + OkHttp + Gson, Chucker |
+| **Image Loading** | Coil 3.3.0 (`coil-compose`, `coil-network-okhttp` — separate unauthenticated `OkHttpClient`) |
 | **Navigation & Storage** | Navigation Compose 2.10.2 (Kotlinx Serialization), DataStore Preferences 1.3.0 |
 | **Related Docs** | [BRD.md](./BRD.md), [PRD.md](./PRD.md), [API_REFERENCE.md](./API_REFERENCE.md), [Postman Collection](./api/Route_Ecommerce_App.postman_collection.json) |
 
@@ -71,8 +72,10 @@ com.route.ecommercec20/
 │   │   ├── RouteBrandHeader.kt             # [Implemented] Shared Route logo + search pill + cart badge
 │   │   ├── RouteBottomNavBar.kt            # [Implemented] 4-tab rounded #004182 bottom navigation bar
 │   │   ├── TabTemplatePlaceholder.kt       # [Implemented] Reusable branded tab placeholder template
-│   │   ├── QuantityStepper.kt              # [Planned] Reusable pill (- count +) control
-│   │   └── ProductCard.kt                  # [Planned] Shared 2-col product grid card
+│   │   ├── FavoriteCircleButton.kt         # [Implemented] Reusable 32.dp circular heart toggle button
+│   │   ├── ProductCard.kt                  # [Implemented] Pure core/ reusable product card (Coil 3)
+│   │   ├── shimmer/ShimmerModifier.kt      # [Implemented] Modifier.shimmerEffect() skeleton animation
+│   │   └── QuantityStepper.kt              # [Planned] Reusable pill (- count +) control
 │   ├── datastore/
 │   │   └── LocalStorageService.kt          # DataStore<Preferences> wrapper (TOKEN, USER)
 │   ├── di/
@@ -95,7 +98,7 @@ com.route.ecommercec20/
 │   │   └── AppTypo.kt                      # Roboto typography scale
 │   └── utils/
 │       ├── Validation.kt                   # Email, Password, Name, Egyptian Phone regex
-│       └── PriceFormatter.kt               # "EGP %,d" formatting utility
+│       └── PriceFormatter.kt               # [Implemented] Locale-aware amount & rating formatting utility
 └── features/
     ├── splash/
     │   └── presentation/                   # SplashView, SplashViewModel (token check)
@@ -104,12 +107,13 @@ com.route.ecommercec20/
     │   ├── domain/                         # User, AuthRepo, LoginUserUseCase, RegisterUserUseCase
     │   └── presentation/                   # login/, register/, forgot_password/, composables/
     ├── commerce/
-    │   ├── data/                           # [Planned] CatalogApiClient, DTOs, Mappers, CatalogRepoImpl
-    │   ├── domain/                         # [Planned] Category, SubCategory, Product, CatalogRepo, UseCases
+    │   ├── data/                           # [Implemented] CommerceApiClient, DTOs (Categories, SubCategories, Products), CommerceMapper, CommerceRepoImpl
+    │   ├── domain/                         # [Implemented] Category, SubCategory, Product, HomeSection, CommerceRepo, UseCases (GetHomeData, GetCategories, GetSubCategories)
     │   └── presentation/
     │       ├── main/                       # [Implemented] HomeTab, MainShellView (Scaffold + Header + BottomNav)
-    │       ├── home/                       # [Implemented template] HomeView (+ planned HomeViewModel, HomeState)
-    │       ├── categories/                 # [Implemented template] CategoriesView (+ planned CategoriesViewModel, CategoriesState)
+    │       ├── home/                       # [Implemented] HomeView, HomeViewModel, HomeState, HomeActions
+    │       │   └── sections_factory/       # HomeSectionsFactory, Banners/Categories/ProductsHomeFactoryImpl
+    │       ├── categories/                 # [Implemented] CategoriesView, CategoriesViewModel, CategoriesState, CategoriesActions, CategoriesComposables, CategoriesStateViews
     │       ├── product_list/               # [Planned] ProductListView, ProductListViewModel
     │       └── product_details/            # [Planned] ProductDetailsView, ProductDetailsViewModel
     ├── wishlist/
@@ -347,17 +351,28 @@ data class CategoriesState(
     val categories: Resources<List<Category>> = Resources.Initial(),
     val selectedCategory: Category? = null,
     val subcategories: Resources<List<SubCategory>> = Resources.Initial(),
-    val searchQuery: String = ""
-)
+    val searchQuery: String = "",
+) {
+    val filteredSubCategories: List<SubCategory>
+}
 
-sealed interface CategoriesAction {
-    data object LoadCategories : CategoriesAction
-    data class SelectCategory(val category: Category) : CategoriesAction
-    data class OnSubCategoryClick(val subCategory: SubCategory) : CategoriesAction
-    data class OnShopNowClick(val category: Category) : CategoriesAction
-    data class OnSearchQueryChange(val query: String) : CategoriesAction
+sealed interface CategoriesActions {
+    data object LoadCategoriesAction : CategoriesActions
+    data object RetryCategoriesAction : CategoriesActions
+    data class SelectCategoryAction(val category: Category) : CategoriesActions
+    data object RetrySubCategoriesAction : CategoriesActions
+    data class UpdateSearchQueryAction(val query: String) : CategoriesActions
+    data class ClickShopNowAction(val category: Category) : CategoriesActions
+    data class ClickSubCategoryAction(val subCategory: SubCategory) : CategoriesActions
+}
+
+sealed interface CategoriesUIEvents {
+    data class NavigateToCategoryProductsEvent(val category: Category) : CategoriesUIEvents
+    data class NavigateToSubCategoryProductsEvent(val subCategory: SubCategory) : CategoriesUIEvents
+    data class ShowMessageEvent(@param:StringRes val messageResId: Int) : CategoriesUIEvents
 }
 ```
+See [13-feature-categories.md](./13-feature-categories.md) for full `CategoriesViewModel` caching, job-cancellation, and UI component details.
 
 ### 6.2 Product List Screen
 ```kotlin
