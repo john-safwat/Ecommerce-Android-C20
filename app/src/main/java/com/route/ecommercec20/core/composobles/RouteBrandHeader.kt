@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ShoppingCart
@@ -51,6 +52,8 @@ fun RouteBrandHeader(
     onCartClick: () -> Unit,
     modifier: Modifier = Modifier,
     cartItemCount: Int = 0,
+    onBackClick: (() -> Unit)? = null,
+    title: String? = null,
 ) {
     Column(
         modifier = modifier
@@ -59,16 +62,24 @@ fun RouteBrandHeader(
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_route_logo),
-            contentDescription = stringResource(id = R.string.cd_route_logo),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .height(22.dp)
-                .testTag("home_brand_logo"),
-        )
-        12.VerticalSpacing()
+        if (onBackClick != null || title != null) {
+            RouteHeaderTitleRow(
+                onBackClick = onBackClick,
+                title = title,
+            )
+            8.VerticalSpacing()
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.img_route_logo),
+                contentDescription = stringResource(id = R.string.cd_route_logo),
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .height(22.dp)
+                    .testTag("home_brand_logo"),
+            )
+            12.VerticalSpacing()
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -83,6 +94,48 @@ fun RouteBrandHeader(
             RouteCartButton(
                 cartItemCount = cartItemCount,
                 onCartClick = onCartClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RouteHeaderTitleRow(
+    onBackClick: (() -> Unit)?,
+    title: String?,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBackClick != null) {
+            IconButton(
+                onClick = onBackClick,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("header_back_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = stringResource(id = R.string.cd_navigate_back),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        if (title != null) {
+            if (onBackClick != null) {
+                4.HorizontalSpacing()
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("header_title"),
             )
         }
     }
@@ -238,6 +291,25 @@ private fun RouteBrandHeaderActiveBadgePreview() {
             onSearchSubmit = {},
             onCartClick = {},
             cartItemCount = 3,
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Back Button And Title")
+@Composable
+private fun RouteBrandHeaderBackTitlePreview() {
+    MaterialTheme(
+        colorScheme = AppTheme.ColorScheme,
+        typography = AppTypo(),
+        shapes = AppTheme.shapes,
+    ) {
+        RouteBrandHeader(
+            searchQuery = "",
+            onSearchQueryChange = {},
+            onSearchSubmit = {},
+            onCartClick = {},
+            onBackClick = {},
+            title = "Men's Fashion",
         )
     }
 }

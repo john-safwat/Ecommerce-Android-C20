@@ -34,7 +34,7 @@ class HomeViewModel @Inject constructor(
                 emitNavigation(HomeUIEvents.ShowMessageEvent(R.string.home_banner_coming_soon))
             }
             is HomeActions.ClickCategoryAction -> {
-                emitNavigation(HomeUIEvents.ShowMessageEvent(R.string.home_category_coming_soon))
+                emitNavigation(HomeUIEvents.NavigateToCategoryProductsEvent(action.category))
             }
             is HomeActions.ClickProductAction -> {
                 emitNavigation(HomeUIEvents.NavigateToProductDetailsEvent(action.product.id))

@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import com.route.ecommercec20.core.routes.HomeRoute
 import com.route.ecommercec20.core.routes.LoginRoute
 import com.route.ecommercec20.core.routes.ProductDetailsRoute
+import com.route.ecommercec20.core.routes.ProductListRoute
 import com.route.ecommercec20.core.routes.RegisterRoute
 import com.route.ecommercec20.core.theme.AppTheme
 import com.route.ecommercec20.core.theme.AppTypo
@@ -21,6 +22,7 @@ import com.route.ecommercec20.features.commerce.presentation.categories.Categori
 import com.route.ecommercec20.features.commerce.presentation.home.HomeView
 import com.route.ecommercec20.features.commerce.presentation.main.MainShellView
 import com.route.ecommercec20.features.commerce.presentation.product_details.ProductDetailsView
+import com.route.ecommercec20.features.commerce.presentation.product_list.ProductListView
 import com.route.ecommercec20.features.profile.presentation.ProfileView
 import com.route.ecommercec20.features.wishlist.presentation.WishlistView
 import dagger.hilt.android.AndroidEntryPoint
@@ -70,14 +72,51 @@ fun AppNavigation() {
                         HomeView(
                             searchQuery = searchQuery,
                             onViewAllCategories = onViewAllCategories,
+                            onCategoryClick = { category ->
+                                navController.navigate(
+                                    ProductListRoute(
+                                        categoryId = category.id,
+                                        title = category.name,
+                                    ),
+                                )
+                            },
                             onProductClick = { productId ->
                                 navController.navigate(ProductDetailsRoute(productId))
                             },
                         )
                     },
-                    categoriesContent = { searchQuery -> CategoriesView(searchQuery = searchQuery) },
+                    categoriesContent = { searchQuery ->
+                        CategoriesView(
+                            searchQuery = searchQuery,
+                            onCategoryShopNow = { category ->
+                                navController.navigate(
+                                    ProductListRoute(
+                                        categoryId = category.id,
+                                        title = category.name,
+                                    ),
+                                )
+                            },
+                            onSubCategoryClick = { subCategory ->
+                                navController.navigate(
+                                    ProductListRoute(
+                                        categoryId = subCategory.categoryId,
+                                        subCategoryId = subCategory.id,
+                                        title = subCategory.name,
+                                    ),
+                                )
+                            },
+                        )
+                    },
                     wishlistContent = { searchQuery -> WishlistView(searchQuery = searchQuery) },
                     profileContent = { ProfileView() },
+                )
+            }
+            composable<ProductListRoute> {
+                ProductListView(
+                    onBackClick = { navController.popBackStack() },
+                    onProductClick = { productId ->
+                        navController.navigate(ProductDetailsRoute(productId))
+                    },
                 )
             }
             composable<ProductDetailsRoute> {

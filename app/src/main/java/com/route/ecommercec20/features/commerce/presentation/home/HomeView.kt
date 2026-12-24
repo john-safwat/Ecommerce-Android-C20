@@ -28,6 +28,7 @@ import com.route.ecommercec20.core.theme.AppTheme
 import com.route.ecommercec20.core.theme.AppTypo
 import com.route.ecommercec20.features.commerce.domain.enitites.BANNERS_INDEX
 import com.route.ecommercec20.features.commerce.domain.enitites.CATEGORIES_INDEX
+import com.route.ecommercec20.features.commerce.domain.enitites.Category
 import com.route.ecommercec20.features.commerce.domain.enitites.HomeSection
 import com.route.ecommercec20.features.commerce.presentation.home.sections_factory.BannersHomeFactoryImpl
 import com.route.ecommercec20.features.commerce.presentation.home.sections_factory.CategoriesHomeFactoryImpl
@@ -38,6 +39,7 @@ fun HomeView(
     searchQuery: String,
     modifier: Modifier = Modifier,
     onViewAllCategories: () -> Unit = {},
+    onCategoryClick: ((Category) -> Unit)? = null,
     onProductClick: ((String) -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -45,10 +47,20 @@ fun HomeView(
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
-    LaunchedEffect(viewModel, onViewAllCategories, onProductClick) {
+    LaunchedEffect(viewModel, onViewAllCategories, onCategoryClick, onProductClick) {
         viewModel.uiEvents.collect { event ->
             when (event) {
                 HomeUIEvents.NavigateToCategoriesEvent -> onViewAllCategories()
+                is HomeUIEvents.NavigateToCategoryProductsEvent -> {
+                    if (onCategoryClick != null) {
+                        onCategoryClick(event.category)
+                    } else {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = resources.getString(R.string.home_category_coming_soon),
+                        )
+                    }
+                }
                 is HomeUIEvents.NavigateToProductDetailsEvent -> {
                     if (onProductClick != null) {
                         onProductClick(event.productId)

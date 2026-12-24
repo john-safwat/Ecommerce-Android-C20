@@ -32,6 +32,30 @@
     <string name="product_price_egp">%1$s ج.م</string>
     <string name="product_review_rating">التقييم (%1$s)</string>
 
+    <!-- Categories Tab -->
+    <string name="categories_shop_now">تسوق الآن</string>
+    <string name="categories_shop_all">تسوق الكل</string>
+    <string name="categories_error_title">تعذّر تحميل الفئات</string>
+    <string name="categories_subcategories_error_title">تعذّر تحميل الفئات الفرعية</string>
+    <string name="categories_empty_title">لا توجد فئات متاحة</string>
+    <string name="categories_empty_subtitle">يرجى المحاولة لاحقاً للاطلاع على التشكيلات الجديدة.</string>
+    <string name="categories_subcategories_empty_title">لا توجد فئات فرعية</string>
+    <string name="categories_subcategories_empty_subtitle">تصفح جميع المنتجات المتاحة ضمن هذه الفئة.</string>
+    <string name="categories_search_empty_title">لا توجد فئات فرعية مطابقة</string>
+    <string name="categories_search_empty_subtitle">جرّب كلمة بحث أخرى أو امسح البحث.</string>
+    <string name="categories_products_coming_soon">منتجات الفئة قريباً</string>
+
+    <!-- Products List Screen -->
+    <string name="products_default_title">المنتجات</string>
+    <string name="products_error_title">تعذّر تحميل المنتجات</string>
+    <string name="products_empty_title">لا توجد منتجات</string>
+    <string name="products_empty_subtitle">لا توجد منتجات متاحة في هذه المجموعة حالياً.</string>
+    <string name="products_search_empty_title">لا توجد منتجات مطابقة</string>
+    <string name="products_search_empty_subtitle">جرّب كلمة بحث أخرى أو امسح البحث.</string>
+    <string name="products_clear_search">مسح البحث</string>
+    <string name="products_browse_all_in_category">تصفح كل منتجات الفئة</string>
+    <string name="products_load_more_error">تعذّر تحميل المزيد من المنتجات</string>
+
     <!-- Product Details Screen -->
     <string name="product_details_title">تفاصيل المنتج</string>
     <string name="product_details_sold_count">تم بيع %1$s</string>
@@ -49,6 +73,7 @@
     <string name="cd_route_logo">شعار روت</string>
     <string name="cd_open_cart">فتح سلة التسوق</string>
     <string name="cd_clear_search">مسح البحث</string>
+    <string name="cd_navigate_back">العودة للخلف</string>
     <string name="cd_search">بحث</string>
     <string name="cd_decrease_quantity">إنقاص الكمية</string>
     <string name="cd_increase_quantity">زيادة الكمية</string>
@@ -57,4 +82,6 @@
     <string name="cd_add_to_favorites">إضافة إلى المفضلة</string>
     <string name="cd_remove_from_favorites">إزالة من المفضلة</string>
     <string name="cd_add_to_cart">إضافة إلى السلة</string>
+    <string name="cd_category_banner">بانر ترويجي لفئة %1$s</string>
+    <string name="cd_subcategory_item">الفئة الفرعية %1$s</string>
 </resources>

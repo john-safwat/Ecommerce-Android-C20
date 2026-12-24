@@ -32,6 +32,30 @@
     <string name="product_price_egp">EGP %1$s</string>
     <string name="product_review_rating">Review (%1$s)</string>
 
+    <!-- Categories Tab -->
+    <string name="categories_shop_now">Shop Now</string>
+    <string name="categories_shop_all">Shop All</string>
+    <string name="categories_error_title">Couldn\'t load categories</string>
+    <string name="categories_subcategories_error_title">Couldn\'t load subcategories</string>
+    <string name="categories_empty_title">No categories available</string>
+    <string name="categories_empty_subtitle">Please check back later for new collections.</string>
+    <string name="categories_subcategories_empty_title">No subcategories found</string>
+    <string name="categories_subcategories_empty_subtitle">Explore all products available in this category.</string>
+    <string name="categories_search_empty_title">No matching subcategories</string>
+    <string name="categories_search_empty_subtitle">Try another keyword or clear your search.</string>
+    <string name="categories_products_coming_soon">Category products are coming soon</string>
+
+    <!-- Products List Screen -->
+    <string name="products_default_title">Products</string>
+    <string name="products_error_title">Couldn\'t load products</string>
+    <string name="products_empty_title">No products found</string>
+    <string name="products_empty_subtitle">There are no products available in this collection right now.</string>
+    <string name="products_search_empty_title">No matching products</string>
+    <string name="products_search_empty_subtitle">Try another keyword or clear your search.</string>
+    <string name="products_clear_search">Clear Search</string>
+    <string name="products_browse_all_in_category">Browse All in Category</string>
+    <string name="products_load_more_error">Couldn\'t load more products</string>
+
     <!-- Product Details Screen -->
     <string name="product_details_title">Product Details</string>
     <string name="product_details_sold_count">%1$s Sold</string>
@@ -49,6 +73,7 @@
     <string name="cd_route_logo">Route logo</string>
     <string name="cd_open_cart">Open shopping cart</string>
     <string name="cd_clear_search">Clear search</string>
+    <string name="cd_navigate_back">Navigate back</string>
     <string name="cd_search">Search</string>
     <string name="cd_decrease_quantity">Decrease quantity</string>
     <string name="cd_increase_quantity">Increase quantity</string>
@@ -57,4 +82,6 @@
     <string name="cd_add_to_favorites">Add to favorites</string>
     <string name="cd_remove_from_favorites">Remove from favorites</string>
     <string name="cd_add_to_cart">Add to cart</string>
+    <string name="cd_category_banner">%1$s promotional banner</string>
+    <string name="cd_subcategory_item">%1$s subcategory</string>
 </resources>

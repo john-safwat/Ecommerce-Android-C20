@@ -4,9 +4,16 @@
 # For more details, see
 #   https://d.android.com/r/tools/r8/keep-rules
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep Gson @SerializedName DTO models and fields across features
+-keepattributes Signature, *Annotation*
+-keepclassmembers class com.route.ecommercec20.features.**.data.models.** {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class com.route.ecommercec20.features.**.data.models.** { *; }
+
+# Keep kotlinx.serialization @Serializable navigation routes
+-keep @kotlinx.serialization.Serializable class com.route.ecommercec20.core.routes.** { *; }
+-keepclassmembers @kotlinx.serialization.Serializable class com.route.ecommercec20.core.routes.** {
+    static ** Companion;
+    kotlinx.serialization.KSerializer serializer(...);
+}

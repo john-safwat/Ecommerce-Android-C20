@@ -16,6 +16,7 @@ sealed interface HomeActions {
 
 sealed interface HomeUIEvents {
     data object NavigateToCategoriesEvent : HomeUIEvents
+    data class NavigateToCategoryProductsEvent(val category: Category) : HomeUIEvents
     data class NavigateToProductDetailsEvent(val productId: String) : HomeUIEvents
     data class ShowMessageEvent(@param:StringRes val messageResId: Int) : HomeUIEvents
 }

@@ -56,6 +56,7 @@ fun ProductCard(
     onFavoriteClick: () -> Unit,
     onAddToCartClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     priceAfterDiscount: Double? = null,
     isFavorite: Boolean = false,
     isAddingToCart: Boolean = false,
@@ -121,6 +122,17 @@ fun ProductCard(
                     overflow = TextOverflow.Ellipsis,
                 )
 
+                if (!subtitle.isNullOrBlank()) {
+                    2.VerticalSpacing()
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
                 4.VerticalSpacing()
 
                 Row(
@@ -139,7 +151,7 @@ fun ProductCard(
                             style = MaterialTheme.typography.labelMedium.copy(
                                 textDecoration = TextDecoration.LineThrough,
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -248,6 +260,7 @@ private fun ProductCardDiscountedFavoritePreview() {
     ) {
         ProductCard(
             title = "Nike Air Jordan Limited Edition",
+            subtitle = "Nike shoes flexible for workouts and daily wear",
             imageUrl = "",
             price = 2000.0,
             priceAfterDiscount = 1200.0,
