@@ -12,6 +12,7 @@
 | `LoginRoute` | `@Serializable object` | None | `LoginView` (`startDestination`) | Navigates to `RegisterRoute` or replaces stack on `HomeRoute` via `popUpTo<LoginRoute> { inclusive = true }` |
 | `RegisterRoute` | `@Serializable object` | None | `RegisterView` | Returns to `LoginRoute` via `navController.popBackStack()` |
 | `HomeRoute` | `@Serializable object` | None | `MainShellView` (4-tab shell) | Root authenticated destination; internal tab switching managed inside `MainShellView` |
+| `ProductListRoute` | `@Serializable data class` | `categoryId: String? = null`, `subCategoryId: String? = null`, `title: String? = null` | `ProductListView` (top-level, bottom bar hidden) | Pushed above `HomeRoute` from Home categories, Categories "Shop Now"/"Shop All", and Categories subcategories; pops back via `navController.popBackStack()` |
 | `ProductDetailsRoute` | `@Serializable data class` | `productId: String` | `ProductDetailsView` (top-level, bottom bar hidden) | Pushed above `HomeRoute` / `ProductListRoute`; pops back to the previous destination via `navController.navigateUp()` |
 
 ---
@@ -32,8 +33,13 @@ flowchart LR
     end
 
     Home --> Shell
+    T1 -->|"onCategoryClick(category)"| PL["ProductListRoute → ProductListView<br/>(bottom bar hidden)"]
+    T2 -->|"onCategoryShopNow(category)<br/>Shop Now / Shop All"| PL
+    T2 -->|"onSubCategoryClick(subCategory)"| PL
+    PL -->|onBackClick / popBackStack| Home
     T1 -->|"onProductClick(productId)"| PD["ProductDetailsRoute → ProductDetailsView"]
-    PD -->|"onBackClick / navigateUp"| Prev["Previous destination<br/>(HomeRoute)"]
+    PL -->|"onProductClick(productId)"| PD
+    PD -->|"onBackClick / navigateUp"| Prev["Previous destination<br/>(HomeRoute or ProductListRoute)"]
 ```
 
 ---
@@ -49,14 +55,51 @@ composable<HomeRoute> {
             HomeView(
                 searchQuery = searchQuery,
                 onViewAllCategories = onViewAllCategories,
+                onCategoryClick = { category ->
+                    navController.navigate(
+                        ProductListRoute(
+                            categoryId = category.id,
+                            title = category.name,
+                        ),
+                    )
+                },
                 onProductClick = { productId ->
                     navController.navigate(ProductDetailsRoute(productId))
                 },
             )
         },
-        categoriesContent = { searchQuery -> CategoriesView(searchQuery = searchQuery) },
+        categoriesContent = { searchQuery ->
+            CategoriesView(
+                searchQuery = searchQuery,
+                onCategoryShopNow = { category ->
+                    navController.navigate(
+                        ProductListRoute(
+                            categoryId = category.id,
+                            title = category.name,
+                        ),
+                    )
+                },
+                onSubCategoryClick = { subCategory ->
+                    navController.navigate(
+                        ProductListRoute(
+                            categoryId = subCategory.categoryId,
+                            subCategoryId = subCategory.id,
+                            title = subCategory.name,
+                        ),
+                    )
+                },
+            )
+        },
         wishlistContent = { searchQuery -> WishlistView(searchQuery = searchQuery) },
         profileContent = { ProfileView() },
+    )
+}
+composable<ProductListRoute> {
+    ProductListView(
+        onBackClick = { navController.popBackStack() },
+        onProductClick = { productId ->
+            navController.navigate(ProductDetailsRoute(productId))
+        },
     )
 }
 composable<ProductDetailsRoute> {
@@ -66,12 +109,24 @@ composable<ProductDetailsRoute> {
 }
 ```
 
-### 3.1 `ProductDetailsRoute` Entry Points (Top-Level Pushed Route)
+### 3.1 `ProductListRoute` Entry Points (Top-Level Pushed Route)
+`ProductListRoute` is declared directly under `NavHost` (outside `MainShellView`), so the bottom navigation bar is hidden and `ProductListView` renders its own `Scaffold` + `RouteBrandHeader` with back navigation (`onBackClick`).
+
+| Entry Point | Source Callback | Route Arguments Passed |
+| :--- | :--- | :--- |
+| Home category tile | `HomeView.onCategoryClick(category)` | `categoryId = category.id`, `title = category.name` |
+| Categories banner **Shop Now** / empty-state **Shop All** | `CategoriesView.onCategoryShopNow(category)` | `categoryId = category.id`, `title = category.name` |
+| Categories subcategory grid tile | `CategoriesView.onSubCategoryClick(subCategory)` | `categoryId = subCategory.categoryId`, `subCategoryId = subCategory.id`, `title = subCategory.name` |
+
+> Passing `categoryId` alongside `subCategoryId` enables the empty-subcategory fallback ("Browse All in Category") inside `ProductListViewModel` without an extra navigation hop. `onCartClick` is omitted in `MainActivity.kt` and currently falls back to a localized "coming soon" snackbar.
+
+### 3.2 `ProductDetailsRoute` Entry Points (Top-Level Pushed Route)
 `ProductDetailsRoute(productId: String)` is declared directly under `NavHost` (outside `MainShellView`), so the bottom navigation bar is hidden and `ProductDetailsView` renders its own `Scaffold`, `RouteTopAppBar`, and `StickyPriceCheckoutBar`.
 
 | Entry Point | Source Callback | Route Arguments Passed |
 | :--- | :--- | :--- |
 | Home product carousel card | `HomeView.onProductClick(productId)` | `productId = product.id` |
+| Products List 2-column grid card | `ProductListView.onProductClick(productId)` | `productId = product.id` |
 
 > `ProductDetailsViewModel` reads `productId` type-safely via `savedStateHandle.toRoute<ProductDetailsRoute>().productId.trim()` and validates it against `String.isValidProductId()`. `onSearchClick` and `onCartClick` are omitted in `MainActivity.kt` and currently fall back to localized "coming soon" snackbars (`R.string.product_details_search_coming_soon`, `R.string.home_cart_coming_soon`). See [13-feature-product-details.md](./13-feature-product-details.md).
 
@@ -91,7 +146,5 @@ composable<ProductDetailsRoute> {
 Tracked in [LLD.md](./LLD.md#3-navigation-design-approuteskt):
 - `SplashRoute` (session verification via `/api/v1/auth/verifyToken`)
 - `ForgotPasswordRoute`
-- `ProductListRoute(categoryId, subcategoryId, title, searchQuery)`
-- `ProductDetailsRoute(productId)`
 - `CartRoute`
 - `CheckoutRoute(cartId, totalPrice)`

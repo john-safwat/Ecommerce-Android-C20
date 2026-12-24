@@ -84,7 +84,7 @@ All four tabs currently render `TabTemplatePlaceholder` as ready-to-replace feat
 | Tab | File | Signature | `testTag` |
 | :--- | :--- | :--- | :--- |
 | Home | `features/commerce/presentation/home/HomeView.kt` | `HomeView(searchQuery: String, modifier: Modifier = Modifier)` | `screen_home_tab` |
-| Categories | `features/commerce/presentation/categories/CategoriesView.kt` | `CategoriesView(searchQuery: String, modifier: Modifier = Modifier)` | `screen_categories_tab` |
+| Categories | `features/commerce/presentation/categories/CategoriesView.kt` | `CategoriesView(searchQuery: String, modifier: Modifier = Modifier, onCategoryShopNow: ((Category) -> Unit)? = null, onSubCategoryClick: ((SubCategory) -> Unit)? = null, viewModel: CategoriesViewModel = hiltViewModel())` (implemented — see [13-feature-categories.md](./13-feature-categories.md)) | `screen_categories_tab` |
 | Wishlist | `features/wishlist/presentation/WishlistView.kt` | `WishlistView(searchQuery: String, modifier: Modifier = Modifier)` | `screen_wishlist_tab` |
 | Profile | `features/profile/presentation/ProfileView.kt` | `ProfileView(modifier: Modifier = Modifier)` | `screen_profile_tab` |
 

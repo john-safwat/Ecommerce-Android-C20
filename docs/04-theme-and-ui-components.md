@@ -73,10 +73,12 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
       onCartClick: () -> Unit,
       modifier: Modifier = Modifier,
       cartItemCount: Int = 0,
+      onBackClick: (() -> Unit)? = null,
+      title: String? = null,
   )
   ```
-- **Purpose:** Branded top header with status-bar inset padding, primary-tinted `img_route_logo` (`22.dp` height), pill-shaped `BasicTextField` search bar (`50.dp` min-height, `1.dp` primary border, clear button when non-empty, `ImeAction.Search`), and `48.dp` cart `IconButton` with optional `BadgedBox` count (hidden at `0`, capped at `"99+"`).
-- **Previews:** `RouteBrandHeaderEmptyPreview`, `RouteBrandHeaderActiveBadgePreview`.
+- **Purpose:** Branded top header with status-bar inset padding, switching between two top-row modes: when `onBackClick == null && title == null` it renders the primary-tinted `img_route_logo` (`22.dp` height); when either is provided it renders a title row with an optional `48.dp` RTL-aware back button (`Icons.AutoMirrored.Outlined.ArrowBack`) and 1-line ellipsized `titleLarge` heading. Below the top row sits the pill-shaped `BasicTextField` search bar (`50.dp` min-height, `1.dp` primary border, clear button when non-empty, `ImeAction.Search`) and `48.dp` cart `IconButton` with optional `BadgedBox` count (hidden at `0`, capped at `"99+"`).
+- **Previews:** `RouteBrandHeaderEmptyPreview`, `RouteBrandHeaderActiveBadgePreview`, `RouteBrandHeaderBackTitlePreview`.
 
 ### 2.3 `RouteBottomNavBar` & `RouteNavItem`
 - **File:** `app/src/main/java/com/route/ecommercec20/core/composobles/RouteBottomNavBar.kt`
@@ -145,13 +147,14 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
       onFavoriteClick: () -> Unit,
       onAddToCartClick: () -> Unit,
       modifier: Modifier = Modifier,
+      subtitle: String? = null,
       priceAfterDiscount: Double? = null,
       isFavorite: Boolean = false,
       isAddingToCart: Boolean = false,
       testTag: String? = null,
   )
   ```
-- **Purpose:** Pure `core/` reusable product card accepting primitive parameters only (zero `features/` imports). Renders a `128.dp` Coil 3 `AsyncImage` with `crossfade(true)` and `FavoriteCircleButton` overlay, 1-line ellipsized title, formatted EGP price with optional strikethrough original price when discounted, star rating row, and a `32.dp` circular primary add-to-cart button with loading spinner support.
+- **Purpose:** Pure `core/` reusable product card accepting primitive parameters only (zero `features/` imports). Renders a `128.dp` Coil 3 `AsyncImage` with `crossfade(true)` and `FavoriteCircleButton` overlay, 1-line ellipsized title, optional 1-line ellipsized `subtitle` (omitted when null/blank for backward compatibility), formatted EGP price with optional strikethrough original price (`MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)`) when discounted, star rating row, and a `32.dp` circular primary add-to-cart button with loading spinner support.
 - **Previews:** `ProductCardPreview`, `ProductCardDiscountedFavoritePreview`.
 
 ### 2.7 `Modifier.shimmerEffect()`
@@ -275,6 +278,20 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
 | `categories_subcategories_error_view` | `CategoriesErrorView` | Subcategories error container |
 | `categories_subcategories_retry_button` | `CategoriesErrorView` | Retry button for subcategories |
 | `categories_subcategory_tile_<id>` | `SubcategoryGridTile` | Subcategory tile inside the 3-column grid |
+| `header_back_button` | `RouteBrandHeader` | Optional RTL-aware back `IconButton` in header title row |
+| `header_title` | `RouteBrandHeader` | Optional header screen title text |
+| `screen_product_list` | `ProductListView` (`ProductListContent`) | Root `Scaffold` for Products List (`testTagsAsResourceId = true`) |
+| `product_list_grid` | `ProductListView` (`ProductListGrid`) | 2-column `LazyVerticalGrid` of products |
+| `product_list_item_<id>` | `ProductListView` / `ProductCard` | Individual `ProductCard` root in the products grid |
+| `product_list_item_<id>_favorite` | `ProductCard` / `FavoriteCircleButton` | Favorite toggle button inside a products-list card |
+| `product_list_item_<id>_add_to_cart` | `ProductCard` | Add-to-cart `+` button inside a products-list card |
+| `product_list_loading_shimmer` | `ProductListLoadingShimmer` | 2-column 6-card shimmer skeleton grid |
+| `product_list_error_view` | `ProductListErrorView` | Centered error container on initial load failure |
+| `product_list_retry_button` | `ProductListErrorView` | Retry button for initial load failure |
+| `product_list_empty_view` | `ProductListEmptyView` | Centered empty/search-no-match container |
+| `product_list_empty_action_button` | `ProductListEmptyView` | Optional CTA button ("Clear Search" / "Browse All in Category") |
+| `product_list_load_more_indicator` | `ProductListLoadMoreFooter` | Pagination loading spinner footer |
+| `product_list_load_more_retry` | `ProductListLoadMoreFooter` | Pagination failure retry `TextButton` |
 | `top_bar_back_button` | `RouteTopAppBar` | `48.dp` RTL-aware back navigation `IconButton` |
 | `top_bar_title` | `RouteTopAppBar` | Centered single-line top bar title |
 | `top_bar_search_button` | `RouteTopAppBar` | Optional search action `IconButton` |
@@ -350,6 +367,16 @@ Default strings live in `app/src/main/res/values/strings.xml` and Arabic RTL tra
 | `categories_products_coming_soon` | `Category products are coming soon` | `منتجات الفئة قريباً` |
 | `cd_category_banner` | `%1$s promotional banner` | `بانر ترويجي لفئة %1$s` |
 | `cd_subcategory_item` | `%1$s subcategory` | `الفئة الفرعية %1$s` |
+| `cd_navigate_back` | `Navigate back` | `العودة للخلف` |
+| `products_default_title` | `Products` | `المنتجات` |
+| `products_error_title` | `Couldn't load products` | `تعذّر تحميل المنتجات` |
+| `products_empty_title` | `No products found` | `لا توجد منتجات` |
+| `products_empty_subtitle` | `There are no products available in this collection right now.` | `لا توجد منتجات متاحة في هذه المجموعة حالياً.` |
+| `products_search_empty_title` | `No matching products` | `لا توجد منتجات مطابقة` |
+| `products_search_empty_subtitle` | `Try another keyword or clear your search.` | `جرّب كلمة بحث أخرى أو امسح البحث.` |
+| `products_clear_search` | `Clear Search` | `مسح البحث` |
+| `products_browse_all_in_category` | `Browse All in Category` | `تصفح كل منتجات الفئة` |
+| `products_load_more_error` | `Couldn't load more products` | `تعذّر تحميل المزيد من المنتجات` |
 | `product_details_title` | `Product Details` | `تفاصيل المنتج` |
 | `product_details_sold_count` | `%1$s Sold` | `تم بيع %1$s` |
 | `product_details_rating_summary` | `%1$s (%2$s)` | `%1$s (%2$s)` |

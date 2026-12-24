@@ -51,7 +51,7 @@ All ViewModels extend `com.route.ecommercec20.core.base.BaseViewModel<S, A, UIE>
 - **`S` (State):** Immutable Kotlin `data class` exposed via `stateFlow: StateFlow<S>`, collected in Compose using `collectAsStateWithLifecycle()`.
 - **`A` (Action):** Sealed interface representing user intents dispatched via `doAction(action: A)`.
 - **`UIE` (UI Event):** One-shot events (navigation, snackbars) emitted via `uiEvents: SharedFlow<UIE>`.
-- **`Resources<T>`:** Wrapper sealed class (`Initial`, `Loading`, `Success(data)`, `Error(appError)`) embedded in screen states for async operations.
+- **`Resources<out T>`:** Wrapper sealed class (`Initial`, `Loading`, `Success(data)`, `Error(appError)`) embedded in screen states for async operations.
 
 > **Note:** `BaseViewModel.emitNavigation()` launches on `viewModelScope.launch { _events.emit(event) }` so event emission is properly scoped to the ViewModel lifecycle. Unused `features.auth.*` imports were also removed from `BaseViewModel.kt` to preserve the `core/` → `features/` boundary.
 
@@ -69,11 +69,11 @@ com.route.ecommercec20/
 │   │   └── Resources.kt                    # Initial / Loading / Success / Error wrapper
 │   ├── composobles/                        # Shared UI primitives (note actual package spelling)
 │   │   ├── Spacing.kt                      # [Implemented] Standardized vertical/horizontal spacers
-│   │   ├── RouteBrandHeader.kt             # [Implemented] Shared Route logo + search pill + cart badge
+│   │   ├── RouteBrandHeader.kt             # [Implemented] Shared Route logo / optional back+title + search pill + cart badge
 │   │   ├── RouteBottomNavBar.kt            # [Implemented] 4-tab rounded #004182 bottom navigation bar
 │   │   ├── TabTemplatePlaceholder.kt       # [Implemented] Reusable branded tab placeholder template
 │   │   ├── FavoriteCircleButton.kt         # [Implemented] Reusable 32.dp circular heart toggle button
-│   │   ├── ProductCard.kt                  # [Implemented] Pure core/ reusable product card (Coil 3)
+│   │   ├── ProductCard.kt                  # [Implemented] Pure core/ reusable product card (Coil 3, optional subtitle)
 │   │   ├── shimmer/ShimmerModifier.kt      # [Implemented] Modifier.shimmerEffect() skeleton animation
 │   │   ├── RouteTopAppBar.kt               # [Implemented] Center-aligned top bar with back, search & badged cart
 │   │   ├── QuantityStepperPill.kt          # [Implemented] Reusable primary pill (- count +) control
@@ -83,10 +83,10 @@ com.route.ecommercec20/
 │   ├── di/
 │   │   ├── NetworkModule.kt                # OkHttp, AuthInterceptor, Retrofit, Gson
 │   │   ├── StorageModule.kt                # DataStore & LocalStorageService
-│   │   ├── AuthModule.kt                   # Auth API, LocalDS, Repo, UseCases
-│   │   ├── CatalogModule.kt                # Categories, Subcategories, Products DI
-│   │   ├── WishlistModule.kt               # Wishlist API, Repo, UseCases
-│   │   └── CartModule.kt                   # Cart & Orders API, Repo, UseCases
+│   │   ├── AuthModule.kt                   # Auth API, LocalDS, Repo
+│   │   ├── CommerceModule.kt               # [Implemented] CommerceApiClient, CommerceRepo binding
+│   │   ├── WishlistModule.kt               # [Planned] Wishlist API, Repo, UseCases
+│   │   └── CartModule.kt                   # [Planned] Cart & Orders API, Repo, UseCases
 │   ├── network/
 │   │   ├── AuthInterceptor.kt              # Injects `token` header from DataStore
 │   │   ├── AppError.kt                     # Sealed error hierarchy (Network, 4xx, 5xx)
@@ -99,8 +99,8 @@ com.route.ecommercec20/
 │   │   ├── AppTheme.kt                     # Material 3 ColorScheme & Shapes
 │   │   └── AppTypo.kt                      # Roboto typography scale
 │   └── utils/
-│       ├── Validation.kt                   # Email, Password, Name, Egyptian Phone regex
-│       └── PriceFormatter.kt               # [Implemented] Locale-aware amount & rating formatting utility
+│       ├── Validation.kt                   # Email, Password, Name, Egyptian Phone, Product ID allowlist regex
+│       └── PriceFormatter.kt               # [Implemented] Locale-aware amount, rating & count formatting utility
 └── features/
     ├── splash/
     │   └── presentation/                   # SplashView, SplashViewModel (token check)
@@ -109,14 +109,14 @@ com.route.ecommercec20/
     │   ├── domain/                         # User, AuthRepo, LoginUserUseCase, RegisterUserUseCase
     │   └── presentation/                   # login/, register/, forgot_password/, composables/
     ├── commerce/
-    │   ├── data/                           # [Implemented] CommerceApiClient, DTOs (Categories, SubCategories, Products), CommerceMapper, CommerceRepoImpl
-    │   ├── domain/                         # [Implemented] Category, SubCategory, Product, HomeSection, CommerceRepo, UseCases (GetHomeData, GetCategories, GetSubCategories)
+    │   ├── data/                           # [Implemented] CommerceApiClient, DTOs (Categories, SubCategories, Products, ProductDetails), CommerceMapper, CommerceRepoImpl
+    │   ├── domain/                         # [Implemented] Category, SubCategory, Product, PaginatedProducts, HomeSection, CommerceRepo, UseCases (GetHomeData, GetCategories, GetSubCategories, GetProducts, GetProductDetails)
     │   └── presentation/
     │       ├── main/                       # [Implemented] HomeTab, MainShellView (Scaffold + Header + BottomNav)
     │       ├── home/                       # [Implemented] HomeView, HomeViewModel, HomeState, HomeActions
     │       │   └── sections_factory/       # HomeSectionsFactory, Banners/Categories/ProductsHomeFactoryImpl
     │       ├── categories/                 # [Implemented] CategoriesView, CategoriesViewModel, CategoriesState, CategoriesActions, CategoriesComposables, CategoriesStateViews
-    │       ├── product_list/               # [Planned] ProductListView, ProductListViewModel
+    │       ├── product_list/               # [Implemented] ProductListView, ProductListViewModel, ProductListState, ProductListActions, ProductListStateViews
     │       └── product_details/            # [Implemented] ProductDetailsView, ProductDetailsViewModel, ProductDetailsState, ProductDetailsActions, ProductDetailsComposables, ProductDetailsStateViews
     ├── wishlist/
     │   ├── data/                           # [Planned] WishlistApiClient, DTOs, WishlistRepoImpl
@@ -148,9 +148,8 @@ Type-safe Kotlinx Serialization routes for `androidx.navigation.compose.NavHost`
 @Serializable
 data class ProductListRoute(
     val categoryId: String? = null,
-    val subcategoryId: String? = null,
+    val subCategoryId: String? = null,
     val title: String? = null,
-    val searchQuery: String? = null
 )
 
 @Serializable
@@ -167,11 +166,12 @@ data class CheckoutRoute(val cartId: String, val totalPrice: Double)
 - `LoginRoute` → `HomeRoute`: `popUpTo<LoginRoute> { inclusive = true }`.
 - `Profile` Logout → `LoginRoute`: `popUpTo(0) { inclusive = true }` after clearing `LocalKey.TOKEN` & `LocalKey.USER`.
 
-### 3.1 Main Tabbed Shell (`HomeRoute` → `MainShellView`)
-Currently implemented routes in `core/routes/AppRoutes.kt` are `LoginRoute`, `RegisterRoute`, and `HomeRoute` (see [03-routing.md](./03-routing.md) and [13-feature-home-shell.md](./13-feature-home-shell.md)).
+### 3.1 Main Tabbed Shell (`HomeRoute` → `MainShellView`) & Pushed Routes
+Currently implemented routes in `core/routes/AppRoutes.kt` are `LoginRoute`, `RegisterRoute`, `HomeRoute`, `ProductListRoute`, and `ProductDetailsRoute` (see [03-routing.md](./03-routing.md), [13-feature-home-shell.md](./13-feature-home-shell.md), and [13-feature-product-list.md](./13-feature-product-list.md)).
 
 - `composable<HomeRoute>` in `MainActivity.kt` renders `MainShellView` (`features/commerce/presentation/main/MainShellView.kt`), passing the four feature tab screens via slot lambdas (`homeContent`, `categoriesContent`, `wishlistContent`, `profileContent`) so `commerce`, `wishlist`, and `profile` never import each other.
-- `HomeView.onProductClick` navigates to `ProductDetailsRoute(productId)` pushed above `HomeRoute` (bottom bar hidden; see [13-feature-product-details.md](./13-feature-product-details.md)).
+- `HomeView.onCategoryClick`, `CategoriesView.onCategoryShopNow` (**Shop Now** / **Shop All**), and `CategoriesView.onSubCategoryClick` navigate to `ProductListRoute` pushed above `HomeRoute` (bottom bar hidden).
+- `HomeView.onProductClick` and `ProductListView.onProductClick` navigate to `ProductDetailsRoute(productId)` pushed above the current destination (bottom bar hidden; see [13-feature-product-details.md](./13-feature-product-details.md)).
 - `HomeTab` (`HOME`, `CATEGORIES`, `WISHLIST`, `PROFILE`) drives `RouteBottomNavBar` and toggles `RouteBrandHeader` via `AnimatedVisibility(visible = selectedTab.showsSearchHeader)` (`PROFILE` sets `showsSearchHeader = false`).
 - `selectedTab` and `searchQuery` survive configuration changes via `rememberSaveable`; per-tab UI state is preserved via `rememberSaveableStateHolder().SaveableStateProvider(key = selectedTab.name)`.
 - `BackHandler(enabled = selectedTab != HomeTab.HOME)` returns non-Home tabs to `HomeTab.HOME` before exiting.
@@ -224,7 +224,7 @@ For full request/response schemas and all 41 endpoints across 11 resource groups
 | **SubCategories** | `GET` | `/api/v1/categories/{id}/subcategories` | No | Path `id` |
 | **SubCategories** | `GET` | `/api/v1/subcategories` / `/{id}` | No | `?limit=` |
 | **Brands** | `GET` | `/api/v1/brands` / `/{id}` | No | `?limit=&keyword=` |
-| **Products** | `GET` | `/api/v1/products` | No | `?limit=&page=&sort=&fields=&price[gte]=&price[lte]=&keyword=&brand=&category[in]=` |
+| **Products** | `GET` | `/api/v1/products` | No | `?limit=&page=&sort=&category[in]=&subcategory[in]=` (API also documents `fields`, `price[gte]`, `price[lte]`, `brand`; note `?keyword=` returns `0` results on Route backend — see [09-network-layer.md](./09-network-layer.md)) |
 | **Products** | `GET` | `/api/v1/products/{id}` | No | Path `id` |
 | **Wishlist** | `GET` / `POST` / `DELETE` | `/api/v1/wishlist` & `/{productId}` | Yes | `POST`: `{ "productId" }` |
 | **Addresses** | `GET` / `POST` / `DELETE` | `/api/v1/addresses` & `/{addressId}` | Yes | `POST`: `{ "name", "details", "phone", "city" }` |
@@ -258,6 +258,7 @@ data class SubCategory(
 
 // Implemented in features/commerce/domain/enitites/Product.kt (unified entity — NO separate ProductDetails entity)
 data class Product(
+data class Product(
     val id: String,
     val name: String,
     val image: String,
@@ -275,6 +276,16 @@ data class Product(
     val hasDiscount: Boolean get() = priceAfterDiscount > 0.0 && priceAfterDiscount < price
     val effectivePrice: Double get() = if (hasDiscount) priceAfterDiscount else price
     val isInStock: Boolean get() = quantityInStock > 0
+}
+
+// Implemented in features/commerce/domain/enitites/PaginatedProducts.kt
+data class PaginatedProducts(
+    val products: List<Product>,
+    val currentPage: Int,
+    val numberOfPages: Int,
+    val nextPage: Int?,
+) {
+    val hasNextPage: Boolean get() = nextPage != null && currentPage < numberOfPages
 }
 
 data class Cart(
@@ -381,20 +392,43 @@ See [13-feature-categories.md](./13-feature-categories.md) for full `CategoriesV
 ### 6.2 Product List Screen
 ```kotlin
 data class ProductListState(
+    val title: String = "",
+    val categoryId: String? = null,
+    val subCategoryId: String? = null,
+    val isShowingCategoryFallback: Boolean = false,
     val products: Resources<List<Product>> = Resources.Initial(),
-    val wishlistIds: Set<String> = emptySet(),
     val searchQuery: String = "",
-    val addingToCartProductIds: Set<String> = emptySet()
-)
+    val favoriteProductIds: Set<String> = emptySet(),
+    val currentPage: Int = 1,
+    val hasNextPage: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val loadMoreError: AppError? = null,
+) {
+    val canFallbackToCategory: Boolean
+    val filteredProducts: List<Product>
+}
 
-sealed interface ProductListAction {
-    data class LoadProducts(val categoryId: String?, val subcategoryId: String?) : ProductListAction
-    data class OnSearchChange(val query: String) : ProductListAction
-    data class ToggleWishlist(val productId: String) : ProductListAction
-    data class QuickAddToCart(val productId: String) : ProductListAction
-    data class OnProductClick(val productId: String) : ProductListAction
+sealed interface ProductListActions {
+    data object LoadProductsAction : ProductListActions
+    data object RetryAction : ProductListActions
+    data object LoadNextPageAction : ProductListActions
+    data object FallbackToCategoryAction : ProductListActions
+    data class UpdateSearchQueryAction(val query: String) : ProductListActions
+    data class ClickProductAction(val product: Product) : ProductListActions
+    data class ToggleFavoriteAction(val product: Product) : ProductListActions
+    data class AddToCartAction(val product: Product) : ProductListActions
+    data object ClickCartAction : ProductListActions
+    data object ClickBackAction : ProductListActions
+}
+
+sealed interface ProductListUIEvents {
+    data object NavigateBackEvent : ProductListUIEvents
+    data class NavigateToProductDetailsEvent(val productId: String) : ProductListUIEvents
+    data object NavigateToCartEvent : ProductListUIEvents
+    data class ShowMessageEvent(@param:StringRes val messageResId: Int) : ProductListUIEvents
 }
 ```
+See [13-feature-product-list.md](./13-feature-product-list.md) for `ProductListViewModel` pagination, subcategory fallback, `GetProductsUseCase`, `CommerceRepo.getProductsPage`, and UI states.
 
 ### 6.3 Product Details Screen
 > **Design Decisions:** Uses the unified `Product` entity directly (no separate `ProductDetails` entity). **Size & Color selectors were intentionally removed** because the Route E-Commerce API (`/api/v1/products/{id}`) does not return variant metadata. In Option 1 scope, wishlist toggling is local in-memory state and Add to Cart / Search / Cart header actions show localized "coming soon" snackbars.
@@ -547,7 +581,7 @@ sequenceDiagram
 
 The current project already includes Compose BOM, Material 3, Hilt, Retrofit, Gson, OkHttp, Chucker, DataStore, Navigation Compose, and Kotlinx Serialization. To implement the remaining screens cleanly, add:
 
-1. **Image Loading:** `io.coil-kt.coil3:coil-compose` + `coil-network-okhttp` (for product thumbnails, carousels, category banners, and subcategory grids).
+1. **Image Loading:** ~~`io.coil-kt.coil3:coil-compose` + `coil-network-okhttp`~~ *(Already implemented — Coil 3.3.0).*
 2. **Splash Screen API:** `androidx.core:core-splashscreen` (for seamless Android 12+ branded launch transition).
 3. **Unit Testing:** `org.jetbrains.kotlinx:kotlinx-coroutines-test`, `io.mockk:mockk`, and `app.cash.turbine:turbine` (for testing `StateFlow` / `SharedFlow` emissions).
 
