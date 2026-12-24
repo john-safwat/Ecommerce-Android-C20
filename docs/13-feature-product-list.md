@@ -75,7 +75,7 @@ suspend fun getProducts(
           get() = nextPage != null && currentPage < numberOfPages
   }
   ```
-- **`Product`** (`features/commerce/domain/enitites/Product.kt`): Includes `description: String = ""` (displayed as `ProductCard.subtitle`), plus `images`, `ratingsQuantity`, `sold`, `quantityInStock`, `categoryName`, `brandName`, and computed `hasDiscount`, `effectivePrice`, `isInStock`.
+- **`CartProductResponse`** (`features/commerce/domain/enitites/Product.kt`): Includes `description: String = ""` (displayed as `ProductCard.subtitle`), plus `images`, `ratingsQuantity`, `sold`, `quantityInStock`, `categoryName`, `brandName`, and computed `hasDiscount`, `effectivePrice`, `isInStock`.
 
 ### 3.3 Repository & Use Case
 - **`CommerceRepo.getProductsPage(...)` / `CommerceRepoImpl.getProductsPage(...)`:** Fetches paginated products wrapped in `safeCall`.

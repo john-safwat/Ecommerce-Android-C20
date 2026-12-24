@@ -10,10 +10,11 @@
 | :--- | :--- |
 | **Base URL** | `https://ecommerce.routemisr.com` |
 | **Converter** | `GsonConverterFactory` |
-| **OkHttp Interceptors** | `HttpLoggingInterceptor` (`BODY` & `HEADERS`), `ChuckerInterceptor` |
+| **OkHttp Interceptors** | `HttpLoggingInterceptor` (`BODY` & `HEADERS`), `AuthInterceptor`, `ChuckerInterceptor` |
+| **Auth Header** | `AuthInterceptor` injects `token: <jwt>` from `LocalStorageService` (`LocalKey.TOKEN`) when non-blank (Route API expects `token`, not `Authorization: Bearer`). |
 | **DI Scope** | `@Singleton` in `SingletonComponent` |
 
-> **Security Follow-Up (`BASE-01`, HIGH):** `HttpLoggingInterceptor` is currently not gated behind `BuildConfig.DEBUG` in `NetworkModule.kt`. Gate verbose logging for release builds.
+> **Security Follow-Up (`SEC-01` / `BASE-01`, HIGH):** `HttpLoggingInterceptor` is currently not gated behind `BuildConfig.DEBUG` in `NetworkModule.kt`, and `ChuckerInterceptor` does not redact sensitive headers (such as `token`). Gate verbose logging for release builds and configure Chucker header redaction.
 
 ---
 
@@ -39,9 +40,25 @@
 - **Input validation (`SEC-08`):** Both `ProductDetailsViewModel.loadProductDetails()` and `CommerceRepoImpl.getProductDetails(productId)` trim and validate `productId` using `String.isValidProductId()` (`core/utils/Validation.kt`, regex `^[a-zA-Z0-9_-]{1,64}$`). Invalid IDs fail fast with `AppError.BadRequestError("Invalid product identifier", IllegalArgumentException("Invalid product identifier format"))` without issuing a network request.
 - **Missing payload handling (`SEC-09`):** If `ProductDetailsResponse.toProduct()` returns `null` (missing `data` or blank `id`/`_id`), `CommerceRepoImpl.getProductDetails` returns `AppError.NotFoundError("Product not found", NoSuchElementException("Product details payload missing"))` using a static message that never echoes raw input.
 
+### 2.2 `OrderApiClient`
+- **File:** `app/src/main/java/com/route/ecommercec20/features/order/data/datasource/api/OrderApiClient.kt`
+- **DI Binding:** `OrderModule.getOrdersApiClient(retrofit: Retrofit)`
+
+| Method | Endpoint | Function Signature | Request / Response DTO |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v2/cart` | `suspend fun getAllProducts(): CartResponse` | Response: `CartResponse` |
+| `POST` | `/api/v2/cart` | `suspend fun addProductToCart(@Body addToCartRequest: AddToCartRequest): CartResponse` | Body: `AddToCartRequest(productId: String?)`<br/>Response: `CartResponse` |
+| `PUT` | `/api/v2/cart/{id}` | `suspend fun updateProductInCart(@Body updateCartRequest: UpdateCartRequest, @Path("id") id: String): CartResponse` | Body: `UpdateCartRequest(count: Int?)`<br/>Response: `CartResponse` |
+| `DELETE` | `/api/v2/cart/{id}` | `suspend fun deleteProductFromCart(@Path("id") id: String): CartResponse` | Response: `CartResponse` |
+
+#### Cart v2 Response Polymorphism (`CartResponse` & `OrderMapper.kt`)
+- The Route API returns `data.products[].product` as a **JSON string primitive** (product ID) on `POST /api/v2/cart`, whereas `GET`, `PUT`, and `DELETE` return a **JSON object** containing `_id` / `id`.
+- `CartResponse.Data.CartProductResponse.product` is typed as `JsonElement?`.
+- `OrderMapper.kt` (`CartResponse.toCartItems()`) uses `extractProductId(product, fallbackId)` to handle both JSON string primitives and JSON objects (`_id` then `id`), falling back to `CartProductResponse.id` if missing. Counts and prices are coerced non-negative (`>= 0` / `>= 0.0`).
+
 ---
 
-## 3. DTOs & Mappers (Commerce)
+## 3. DTOs & Mappers (Commerce & Order)
 
 | DTO | File | Notes |
 | :--- | :--- | :--- |
@@ -49,6 +66,9 @@
 | `SubCategoriesResponse` | `features/commerce/data/models/SubCategoriesResponse.kt` | Contains `results: Int?` and `data: List<SubCategoryDto?>?`. `SubCategoryDto` includes defensive nullable `image: String? = null`. |
 | `ProductsResponse` | `features/commerce/data/models/ProductsResponse.kt` | Contains `results: Int?`, `metadata: Metadata?` (`currentPage`, `limit`, `nextPage`, `numberOfPages`), and `data: List<Data?>?` of products. |
 | `ProductDetailsResponse` | `features/commerce/data/models/ProductDetailsResponse.kt` | Single-object wrapper (`data: Data?`) supporting `_id`/`id`, `title`, `slug`, `description`, `price`, `priceAfterDiscount`, `imageCover`, `images`, `ratingsAverage`, `ratingsQuantity`, `sold`, `quantity`, and nested `ProductsResponse.Data.Category?`/`Brand?`. |
+| `CartResponse` | `features/order/data/models/CartResponse.kt` | Cart v2 response wrapper with `data.products[]` (`CartProductResponse.product: JsonElement?`). |
+| `AddToCartRequest` | `features/order/data/models/AddToCartRequest.kt` | `POST /api/v2/cart` body: `productId: String?`. |
+| `UpdateCartRequest` | `features/order/data/models/UpdateCartRequest.kt` | `PUT /api/v2/cart/{id}` body: `count: Int?`. |
 
 ### 3.1 `CommerceMapper.kt` Product Mapping & Hardening Guards
 - **`ProductsResponse.toProducts(): List<Product>`:**
@@ -59,7 +79,7 @@
   - Guards numeric fields with `safeNonNegative()` (requires `Double.isFinite()`, coerces `>= 0.0`, default `0.0`) for `price`/`priceAfterDiscount`, `safeRating()` (requires `Double.isFinite()`, coerces `0.0..5.0`, default `0.0`) for `rating` (`SEC-04`), and coerces `ratingsQuantity`/`sold`/`quantityInStock` to non-negative values.
 - **`ProductDetailsResponse.toProduct(): Product?`:**
   - Returns `null` if `data == null` or neither `id` nor `_id` (`mongoId`) is non-blank.
-  - Maps into the **unified `Product` domain entity** (no separate `ProductDetails` entity).
+  - Maps into the **unified `CartProductResponse` domain entity** (no separate `ProductDetails` entity).
   - Applies the same `sanitizeImageUrl()`, `buildOrderedImages()`, `safeNonNegative()`, `safeRating()`, and non-negative integer/long coercion guards.
   - Preserves multi-line structure in `description` via `normalizeDescription()` (replaces `\t` with `": "`, trims each line, and trims outer whitespace).
 - **`ProductsResponse.toPaginatedProducts(): PaginatedProducts`:**

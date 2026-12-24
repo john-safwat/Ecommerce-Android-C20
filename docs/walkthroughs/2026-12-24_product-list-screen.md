@@ -32,7 +32,7 @@
 - `app/src/main/keepRules/rules.keep` — Added R8 keep rules for Gson `@SerializedName` DTOs and `@Serializable` navigation routes.
 
 ### Documentation Synced
-- `docs/LLD.md` — Synced `BaseViewModel`, package layout, `ProductListRoute`, `GET /api/v1/products` params, `Product` / `PaginatedProducts`, and `ProductList` MVI contracts.
+- `docs/LLD.md` — Synced `BaseViewModel`, package layout, `ProductListRoute`, `GET /api/v1/products` params, `CartProductResponse` / `PaginatedProducts`, and `ProductList` MVI contracts.
 - `docs/03-routing.md` — Documented `ProductListRoute`, updated Mermaid navigation graph, `MainActivity.kt` wiring, and entry-points table.
 - `docs/04-theme-and-ui-components.md` — Updated `RouteBrandHeader` & `ProductCard` signatures, added 14 `testTag` entries, and registered 10 EN/AR strings.
 - `docs/08-dependency-injection.md` — Created Hilt DI reference documenting all 4 `core/di/` modules and noting `GetProductsUseCase` reuses existing `CommerceModule` bindings.

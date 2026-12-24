@@ -1,7 +1,7 @@
 # Walkthrough: Product Details Screen
 
 - **Date:** 2026-12-24
-- **Summary:** Implemented the **Product Details** screen (`ProductDetailsView`, `ProductDetailsViewModel`) matching `06_product_details.png` backed by `GET /api/v1/products/{productId}`, updating the unified `Product` entity in place (no separate `ProductDetails` entity) and intentionally removing Size & Color selectors because the Route API omits variant metadata. Added three reusable core composables (`RouteTopAppBar`, `QuantityStepperPill`, `StickyPriceCheckoutBar`), wired navigation from both `HomeView` and `ProductListView`, added EN/AR RTL strings and accessibility descriptions, fixed `BaseViewModel` boundary/lifecycle issues, and applied four Stage 4 security hardening guards (`SEC-04`, `SEC-05`, `SEC-08`, `SEC-09`).
+- **Summary:** Implemented the **Product Details** screen (`ProductDetailsView`, `ProductDetailsViewModel`) matching `06_product_details.png` backed by `GET /api/v1/products/{productId}`, updating the unified `CartProductResponse` entity in place (no separate `ProductDetails` entity) and intentionally removing Size & Color selectors because the Route API omits variant metadata. Added three reusable core composables (`RouteTopAppBar`, `QuantityStepperPill`, `StickyPriceCheckoutBar`), wired navigation from both `HomeView` and `ProductListView`, added EN/AR RTL strings and accessibility descriptions, fixed `BaseViewModel` boundary/lifecycle issues, and applied four Stage 4 security hardening guards (`SEC-04`, `SEC-05`, `SEC-08`, `SEC-09`).
 
 ---
 
@@ -25,7 +25,7 @@
 - `app/src/main/java/com/route/ecommercec20/core/utils/PriceFormatter.kt` — Added `formatCount(count: Long, locale: Locale = Locale.getDefault()): String`.
 - `app/src/main/java/com/route/ecommercec20/core/utils/Validation.kt` — Added `PRODUCT_ID_REGEX` (`^[a-zA-Z0-9_-]{1,64}$`) and `String.isValidProductId()`.
 - `app/src/main/java/com/route/ecommercec20/core/routes/AppRoutes.kt` — Added `@Serializable data class ProductDetailsRoute(val productId: String)`.
-- `app/src/main/java/com/route/ecommercec20/features/commerce/domain/enitites/Product.kt` — Expanded unified `Product` entity in place (`description`, `images`, `ratingsQuantity`, `sold`, `quantityInStock`, `categoryName`, `brandName`, `hasDiscount`, `effectivePrice`, `isInStock`).
+- `app/src/main/java/com/route/ecommercec20/features/commerce/domain/enitites/Product.kt` — Expanded unified `CartProductResponse` entity in place (`description`, `images`, `ratingsQuantity`, `sold`, `quantityInStock`, `categoryName`, `brandName`, `hasDiscount`, `effectivePrice`, `isInStock`).
 - `app/src/main/java/com/route/ecommercec20/features/commerce/data/datasource/api/CommerceApiClient.kt` — Added `getProductDetails(@Path("productId") productId: String): ProductDetailsResponse`.
 - `app/src/main/java/com/route/ecommercec20/features/commerce/data/mapper/CommerceMapper.kt` — Added `ProductDetailsResponse.toProduct()`, `buildOrderedImages()`, `normalizeDescription()`, `safeNonNegative()`, `safeRating()`, and HTTPS-only `sanitizeImageUrl()`; enriched `ProductsResponse.toProducts()`.
 - `app/src/main/java/com/route/ecommercec20/features/commerce/domain/repo/CommerceRepo.kt` — Added `getProductDetails(productId: String): Results<Product>`.

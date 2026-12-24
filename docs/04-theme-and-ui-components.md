@@ -151,11 +151,15 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
       priceAfterDiscount: Double? = null,
       isFavorite: Boolean = false,
       isAddingToCart: Boolean = false,
+      cartQuantity: Int = 0,
+      onIncrementCartClick: () -> Unit = onAddToCartClick,
+      onDecrementCartClick: () -> Unit = {},
+      onRemoveFromCartClick: () -> Unit = {},
       testTag: String? = null,
   )
   ```
-- **Purpose:** Pure `core/` reusable product card accepting primitive parameters only (zero `features/` imports). Renders a `128.dp` Coil 3 `AsyncImage` with `crossfade(true)` and `FavoriteCircleButton` overlay, 1-line ellipsized title, optional 1-line ellipsized `subtitle` (omitted when null/blank for backward compatibility), formatted EGP price with optional strikethrough original price (`MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)`) when discounted, star rating row, and a `32.dp` circular primary add-to-cart button with loading spinner support.
-- **Previews:** `ProductCardPreview`, `ProductCardDiscountedFavoritePreview`.
+- **Purpose:** Pure `core/` reusable product card accepting primitive parameters only (zero `features/` imports). Renders a `128.dp` Coil 3 `AsyncImage` with `crossfade(true)` and `FavoriteCircleButton` overlay, 1-line ellipsized title, optional 1-line ellipsized `subtitle` (omitted when null/blank for backward compatibility), formatted EGP price with optional strikethrough original price (`MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)`) when discounted, ellipsized star rating row, and either a `32.dp` circular primary add-to-cart button (when `cartQuantity <= 0`, with loading spinner support) or a private `InlineCartStepper` pill (when `cartQuantity > 0`, showing trash icon `Icons.Outlined.DeleteOutline` at qty `1` or minus `Icons.Rounded.Remove` at qty `> 1`, count readout, and plus `Icons.Rounded.Add`).
+- **Previews:** `ProductCardPreview`, `ProductCardInCartSinglePreview`, `ProductCardInCartMultiplePreview`, `ProductCardDiscountedFavoritePreview`.
 
 ### 2.7 `Modifier.shimmerEffect()`
 - **File:** `app/src/main/java/com/route/ecommercec20/core/composobles/shimmer/ShimmerModifier.kt`
@@ -264,7 +268,10 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
 | `home_category_<id>` | `CategoriesHomeFactoryImpl` | Circular category item in 2-row `LazyHorizontalGrid` |
 | `home_product_<id>` | `ProductsHomeFactoryImpl` | `ProductCard` root in Home product carousel |
 | `home_product_<id>_favorite` | `ProductCard` / `FavoriteCircleButton` | Favorite toggle button inside `ProductCard` |
-| `home_product_<id>_add_to_cart` | `ProductCard` | Add-to-cart `+` button inside `ProductCard` |
+| `home_product_<id>_add_to_cart` | `ProductCard` | Add-to-cart `+` button inside `ProductCard` (visible when `cartQuantity <= 0`) |
+| `home_product_<id>_decrement` | `ProductCard` (`InlineCartStepper`) | Decrement / remove button inside inline cart stepper (visible when `cartQuantity > 0`) |
+| `home_product_<id>_quantity` | `ProductCard` (`InlineCartStepper`) | Current cart quantity readout inside inline cart stepper |
+| `home_product_<id>_increment` | `ProductCard` (`InlineCartStepper`) | Increment `+` button inside inline cart stepper |
 | `categories_loading_shimmer` | `CategoriesLoadingShimmer` | Full master-detail shimmer skeleton |
 | `categories_error_view` | `CategoriesErrorView` | Top-level categories error container |
 | `categories_retry_button` | `CategoriesErrorView` | Retry button for top-level categories |
@@ -284,7 +291,10 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
 | `product_list_grid` | `ProductListView` (`ProductListGrid`) | 2-column `LazyVerticalGrid` of products |
 | `product_list_item_<id>` | `ProductListView` / `ProductCard` | Individual `ProductCard` root in the products grid |
 | `product_list_item_<id>_favorite` | `ProductCard` / `FavoriteCircleButton` | Favorite toggle button inside a products-list card |
-| `product_list_item_<id>_add_to_cart` | `ProductCard` | Add-to-cart `+` button inside a products-list card |
+| `product_list_item_<id>_add_to_cart` | `ProductCard` | Add-to-cart `+` button inside a products-list card (visible when `cartQuantity <= 0`) |
+| `product_list_item_<id>_decrement` | `ProductCard` (`InlineCartStepper`) | Decrement / remove button inside a products-list inline cart stepper |
+| `product_list_item_<id>_quantity` | `ProductCard` (`InlineCartStepper`) | Current cart quantity readout inside a products-list inline cart stepper |
+| `product_list_item_<id>_increment` | `ProductCard` (`InlineCartStepper`) | Increment `+` button inside a products-list inline cart stepper |
 | `product_list_loading_shimmer` | `ProductListLoadingShimmer` | 2-column 6-card shimmer skeleton grid |
 | `product_list_error_view` | `ProductListErrorView` | Centered error container on initial load failure |
 | `product_list_retry_button` | `ProductListErrorView` | Retry button for initial load failure |
@@ -354,6 +364,7 @@ Default strings live in `app/src/main/res/values/strings.xml` and Arabic RTL tra
 | `cd_add_to_favorites` | `Add to favorites` | `إضافة إلى المفضلة` |
 | `cd_remove_from_favorites` | `Remove from favorites` | `إزالة من المفضلة` |
 | `cd_add_to_cart` | `Add to cart` | `إضافة إلى السلة` |
+| `cd_remove_from_cart` | `Remove from cart` | `إزالة من السلة` |
 | `categories_shop_now` | `Shop Now` | `تسوق الآن` |
 | `categories_shop_all` | `Shop All` | `تسوق الكل` |
 | `categories_error_title` | `Couldn't load categories` | `تعذّر تحميل الفئات` |

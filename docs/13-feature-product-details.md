@@ -18,7 +18,7 @@
 7. **Loading & Error States:** Shimmer skeleton (`ProductDetailsLoadingShimmer`) mirroring the layout geometry for `INITIAL`/`LOADING`, and centered error state (`ProductDetailsErrorView`) with `48.dp` minimum **Retry** button.
 
 ### 1.1 Key Design Decisions
-- **Unified `Product` Entity (No `ProductDetails` Entity):** The existing domain entity `features/commerce/domain/enitites/Product.kt` was expanded in place with default-valued detail fields (`description`, `images`, `ratingsQuantity`, `sold`, `quantityInStock`, `categoryName`, `brandName`) and computed properties (`hasDiscount`, `effectivePrice`, `isInStock`). **No separate `ProductDetails` entity was created.**
+- **Unified `CartProductResponse` Entity (No `ProductDetails` Entity):** The existing domain entity `features/commerce/domain/enitites/Product.kt` was expanded in place with default-valued detail fields (`description`, `images`, `ratingsQuantity`, `sold`, `quantityInStock`, `categoryName`, `brandName`) and computed properties (`hasDiscount`, `effectivePrice`, `isInStock`). **No separate `ProductDetails` entity was created.**
 - **Intentional Removal of Size & Color Selectors:** Size and Color variant selector rows from the design reference are **intentionally omitted** because the Route E-Commerce API (`GET /api/v1/products/{productId}`) does not return variant metadata (no sizes or color options exist in the backend schema).
 - **Option 1 Scope (Pre-Cart / Pre-Wishlist API):**
   - Wishlist heart toggle (`ToggleWishlistAction`) updates local in-memory `ProductDetailsState.isWishlisted` only (not persisted or synced to `/api/v1/wishlist`).
@@ -64,7 +64,7 @@ suspend fun getProductDetails(@Path("productId") productId: String): ProductDeta
 - `sanitizeImageUrl(raw)` parses via `java.net.URI` and accepts only URLs with `scheme == "https"` (case-insensitive) and a non-blank host (`SEC-05`).
 - `safeNonNegative()` requires `Double.isFinite()` and clamps `>= 0.0` (default `0.0`); `safeRating()` requires `Double.isFinite()` and clamps `0.0..5.0` (default `0.0`) (`SEC-04`).
 - `normalizeDescription(raw)` replaces `\t` with `": "`, trims each line, and preserves line breaks.
-- `ProductsResponse.toProducts()` was updated to share these same `sanitizeImageUrl`, `buildOrderedImages`, `safeNonNegative`, and `safeRating` guards and populate the unified `Product` fields.
+- `ProductsResponse.toProducts()` was updated to share these same `sanitizeImageUrl`, `buildOrderedImages`, `safeNonNegative`, and `safeRating` guards and populate the unified `CartProductResponse` fields.
 
 ### 3.4 Unified Domain Entity (`Product.kt`)
 - **File:** `app/src/main/java/com/route/ecommercec20/features/commerce/domain/enitites/Product.kt`

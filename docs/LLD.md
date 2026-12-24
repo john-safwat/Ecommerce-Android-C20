@@ -73,7 +73,7 @@ com.route.ecommercec20/
 │   │   ├── RouteBottomNavBar.kt            # [Implemented] 4-tab rounded #004182 bottom navigation bar
 │   │   ├── TabTemplatePlaceholder.kt       # [Implemented] Reusable branded tab placeholder template
 │   │   ├── FavoriteCircleButton.kt         # [Implemented] Reusable 32.dp circular heart toggle button
-│   │   ├── ProductCard.kt                  # [Implemented] Pure core/ reusable product card (Coil 3, optional subtitle)
+│   │   ├── ProductCard.kt                  # [Implemented] Pure core/ reusable product card (Coil 3, optional subtitle, InlineCartStepper)
 │   │   ├── shimmer/ShimmerModifier.kt      # [Implemented] Modifier.shimmerEffect() skeleton animation
 │   │   ├── RouteTopAppBar.kt               # [Implemented] Center-aligned top bar with back, search & badged cart
 │   │   ├── QuantityStepperPill.kt          # [Implemented] Reusable primary pill (- count +) control
@@ -86,7 +86,7 @@ com.route.ecommercec20/
 │   │   ├── AuthModule.kt                   # Auth API, LocalDS, Repo
 │   │   ├── CommerceModule.kt               # [Implemented] CommerceApiClient, CommerceRepo binding
 │   │   ├── WishlistModule.kt               # [Planned] Wishlist API, Repo, UseCases
-│   │   └── CartModule.kt                   # [Planned] Cart & Orders API, Repo, UseCases
+│   │   └── OrderModule.kt                  # [Implemented] OrderApiClient, OrdersRepo -> OrdersRepoImpl binding
 │   ├── network/
 │   │   ├── AuthInterceptor.kt              # Injects `token` header from DataStore
 │   │   ├── AppError.kt                     # Sealed error hierarchy (Network, 4xx, 5xx)
@@ -122,10 +122,10 @@ com.route.ecommercec20/
     │   ├── data/                           # [Planned] WishlistApiClient, DTOs, WishlistRepoImpl
     │   ├── domain/                         # [Planned] WishlistRepo, GetWishlistUseCase, ToggleWishlistUseCase
     │   └── presentation/                   # [Implemented template] WishlistView (+ planned WishlistViewModel, WishlistState)
-    ├── cart/
-    │   ├── data/                           # [Planned] CartApiClient, DTOs, CartRepoImpl
-    │   ├── domain/                         # [Planned] Cart, CartItem, CartRepo, Add/Update/Remove/Checkout UseCases
-    │   └── presentation/                   # [Planned] cart/, checkout/
+    ├── order/
+    │   ├── data/                           # [Implemented] OrderApiClient (/api/v2/cart), CartResponse (JsonElement?), Add/Update DTOs, OrderMapper, OrdersRepoImpl
+    │   ├── domain/                         # [Implemented] CartItem, OrdersRepo, GetCart/AddToCart/UpdateCart/RemoveFromCart UseCases
+    │   └── presentation/cart/              # [Implemented] @Singleton CartViewModel, CartState, CartActions, CartUIEvents (optimistic UI)
     └── profile/
         └── presentation/                   # [Implemented template] ProfileView (+ planned ProfileViewModel)
 ```
@@ -431,7 +431,7 @@ sealed interface ProductListUIEvents {
 See [13-feature-product-list.md](./13-feature-product-list.md) for `ProductListViewModel` pagination, subcategory fallback, `GetProductsUseCase`, `CommerceRepo.getProductsPage`, and UI states.
 
 ### 6.3 Product Details Screen
-> **Design Decisions:** Uses the unified `Product` entity directly (no separate `ProductDetails` entity). **Size & Color selectors were intentionally removed** because the Route E-Commerce API (`/api/v1/products/{id}`) does not return variant metadata. In Option 1 scope, wishlist toggling is local in-memory state and Add to Cart / Search / Cart header actions show localized "coming soon" snackbars.
+> **Design Decisions:** Uses the unified `CartProductResponse` entity directly (no separate `ProductDetails` entity). **Size & Color selectors were intentionally removed** because the Route E-Commerce API (`/api/v1/products/{id}`) does not return variant metadata. In Option 1 scope, wishlist toggling is local in-memory state and Add to Cart / Search / Cart header actions show localized "coming soon" snackbars.
 
 ```kotlin
 data class ProductDetailsState(
@@ -492,20 +492,34 @@ sealed interface WishlistAction {
 }
 ```
 
-### 6.5 Cart Screen
+### 6.5 Cart State & Optimistic UI (`@Singleton CartViewModel`)
+Implemented in `features/order/presentation/cart/` and hoisted in `MainActivity.kt` so `features/commerce` remains decoupled from `features/order` (receiving only `cartQuantities: Map<String, Int>` and primitive callbacks).
+
 ```kotlin
 data class CartState(
-    val cart: Resources<Cart> = Resources.Initial(),
-    val updatingProductIds: Set<String> = emptySet()
-)
+    val cart: Map<String, CartItem> = emptyMap(),
+    val cartStatus: Resources<List<CartItem>> = Resources.Initial(),
+    val pendingProductIds: Set<String> = emptySet(),
+) {
+    val totalItemCount: Int get() = cart.values.sumOf { it.count }
+    val totalPrice: Double get() = cart.values.sumOf { it.price * it.count }
+}
 
-sealed interface CartAction {
-    data object LoadCart : CartAction
-    data class UpdateQuantity(val productId: String, val newCount: Int) : CartAction
-    data class RemoveItem(val productId: String) : CartAction
-    data object ProceedToCheckout : CartAction
+sealed interface CartActions {
+    data object GetCartAction : CartActions
+    data class AddToCartAction(val id: String, val unitPrice: Double = 0.0) : CartActions
+    data class RemoveFromCartAction(val id: String) : CartActions
+    data class UpdateCartAction(val id: String, val count: Int) : CartActions
+}
+
+sealed interface CartUIEvents {
+    data class ShowErrorMessage(val error: AppError) : CartUIEvents
+    data object SessionExpiredEvent : CartUIEvents
 }
 ```
+
+- **Optimistic UI & Reconciliation:** Loads cart in `init {}` and on login (`MainActivity`). `UpdateCartAction` debounces API calls by `300ms` per product ID, cancels superseded jobs, guards against duplicate `POST` calls with `inFlightAddIds`, tracks monotonic per-product `mutationVersions`, preserves pre-burst `confirmedSnapshots` for rollback on failure, and merges server responses with still-pending local edits via `mergeWithPending()`.
+- **Security Follow-Ups:** `SEC-01` (gate `HttpLoggingInterceptor` behind `BuildConfig.DEBUG` + Chucker `token` header redaction) and `SEC-04` (wire `SessionExpiredEvent` navigation to `LoginRoute` and add `ClearCartAction` for logout).
 
 ---
 
@@ -606,7 +620,7 @@ The current project already includes Compose BOM, Material 3, Hilt, Retrofit, Gs
 1. **Unit Tests (`app/src/test`):**
    - `ValidationTest`: Verify `isValidEmail()`, `isValidPassword()`, `isValidName()`, `isValidPhone()` (Egyptian prefixes `010/011/012/015`), and `isValidProductId()` (`^[a-zA-Z0-9_-]{1,64}$`).
    - `ErrorParserTest`: Verify `safeCall` maps `400`, `401`, `409`, `500`, `UnknownHostException`, `SocketTimeoutException`, and `JsonParseException` accurately.
-   - `MapperTest`: Verify `ProductDto` → `Product` (discount math, null safety) and `CartResponseDto` → `Cart`.
+   - `MapperTest`: Verify `ProductDto` → `CartProductResponse` (discount math, null safety) and `CartResponseDto` → `Cart`.
    - `ViewModelTest`: Verify `LoginViewModel`, `CategoriesViewModel`, `ProductDetailsViewModel` (total price math, min quantity = 1), `WishlistViewModel`, and `CartViewModel` using `runTest` + `Turbine`.
 2. **UI Tests (`app/src/androidTest`):**
    - Compose UI tests (`createComposeRule()`) covering Login form validation, Product Details quantity stepper price updates, and Cart item removal.
