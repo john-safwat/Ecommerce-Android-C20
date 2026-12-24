@@ -11,3 +11,8 @@ object RegisterRoute
 
 @Serializable
 object HomeRoute
+
+@Serializable
+data class ProductDetailsRoute(
+    val productId: String,
+)

@@ -25,3 +25,9 @@ private val PHONE_REGEX = Regex("^01[0125][0-9]{8}$")
 fun String.isValidPhone(): Boolean {
     return this.isNotBlank() && PHONE_REGEX.matches(this)
 }
+
+private val PRODUCT_ID_REGEX = Regex("^[a-zA-Z0-9_-]{1,64}$")
+
+fun String.isValidProductId(): Boolean {
+    return PRODUCT_ID_REGEX.matches(this)
+}

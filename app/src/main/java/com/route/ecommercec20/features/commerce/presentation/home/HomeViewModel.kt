@@ -37,7 +37,7 @@ class HomeViewModel @Inject constructor(
                 emitNavigation(HomeUIEvents.ShowMessageEvent(R.string.home_category_coming_soon))
             }
             is HomeActions.ClickProductAction -> {
-                emitNavigation(HomeUIEvents.ShowMessageEvent(R.string.home_product_coming_soon))
+                emitNavigation(HomeUIEvents.NavigateToProductDetailsEvent(action.product.id))
             }
             is HomeActions.ToggleFavoriteAction -> toggleFavorite(action.product.id)
             is HomeActions.AddToCartAction -> {

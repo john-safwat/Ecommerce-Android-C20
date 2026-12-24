@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.route.ecommercec20.core.routes.HomeRoute
 import com.route.ecommercec20.core.routes.LoginRoute
+import com.route.ecommercec20.core.routes.ProductDetailsRoute
 import com.route.ecommercec20.core.routes.RegisterRoute
 import com.route.ecommercec20.core.theme.AppTheme
 import com.route.ecommercec20.core.theme.AppTypo
@@ -19,6 +20,7 @@ import com.route.ecommercec20.features.auth.presentation.register.RegisterView
 import com.route.ecommercec20.features.commerce.presentation.categories.CategoriesView
 import com.route.ecommercec20.features.commerce.presentation.home.HomeView
 import com.route.ecommercec20.features.commerce.presentation.main.MainShellView
+import com.route.ecommercec20.features.commerce.presentation.product_details.ProductDetailsView
 import com.route.ecommercec20.features.profile.presentation.ProfileView
 import com.route.ecommercec20.features.wishlist.presentation.WishlistView
 import dagger.hilt.android.AndroidEntryPoint
@@ -68,11 +70,19 @@ fun AppNavigation() {
                         HomeView(
                             searchQuery = searchQuery,
                             onViewAllCategories = onViewAllCategories,
+                            onProductClick = { productId ->
+                                navController.navigate(ProductDetailsRoute(productId))
+                            },
                         )
                     },
                     categoriesContent = { searchQuery -> CategoriesView(searchQuery = searchQuery) },
                     wishlistContent = { searchQuery -> WishlistView(searchQuery = searchQuery) },
                     profileContent = { ProfileView() },
+                )
+            }
+            composable<ProductDetailsRoute> {
+                ProductDetailsView(
+                    onBackClick = { navController.navigateUp() },
                 )
             }
         }

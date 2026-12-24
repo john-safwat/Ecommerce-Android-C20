@@ -2,10 +2,7 @@ package com.route.ecommercec20.core.base
 
 import androidx.compose.runtime.MutableState
 import androidx.lifecycle.ViewModel
-import com.route.ecommercec20.features.auth.presentation.login.LoginState
-import com.route.ecommercec20.features.auth.presentation.login.LoginUIEvents
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -28,7 +25,7 @@ abstract class BaseViewModel<S , A , UIE> : ViewModel() {
     val uiEvents = _events.asSharedFlow()
 
     fun emitNavigation(event:UIE){
-        CoroutineScope(Dispatchers.IO).launch {
+        viewModelScope.launch {
             _events.emit(event)
         }
     }

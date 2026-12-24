@@ -32,10 +32,27 @@
     <string name="product_price_egp">EGP %1$s</string>
     <string name="product_review_rating">Review (%1$s)</string>
 
+    <!-- Product Details Screen -->
+    <string name="product_details_title">Product Details</string>
+    <string name="product_details_sold_count">%1$s Sold</string>
+    <string name="product_details_rating_summary">%1$s (%2$s)</string>
+    <string name="product_details_description">Description</string>
+    <string name="product_details_read_more">Read More</string>
+    <string name="product_details_read_less">Read Less</string>
+    <string name="product_details_total_price">Total price</string>
+    <string name="product_details_add_to_cart">Add to cart</string>
+    <string name="product_details_out_of_stock">Out of stock</string>
+    <string name="product_details_error_title">Couldn\'t load product details</string>
+    <string name="product_details_search_coming_soon">Search is coming soon</string>
+
     <!-- Accessibility Content Descriptions -->
     <string name="cd_route_logo">Route logo</string>
     <string name="cd_open_cart">Open shopping cart</string>
     <string name="cd_clear_search">Clear search</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_decrease_quantity">Decrease quantity</string>
+    <string name="cd_increase_quantity">Increase quantity</string>
+    <string name="cd_product_image_slide">%1$s image %2$d of %3$d</string>
     <string name="cd_home_banner">Promotional banner %1$d</string>
     <string name="cd_add_to_favorites">Add to favorites</string>
     <string name="cd_remove_from_favorites">Remove from favorites</string>

@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.route.ecommercec20.R
 import com.route.ecommercec20.core.base.Resources
 import com.route.ecommercec20.core.theme.AppTheme
 import com.route.ecommercec20.core.theme.AppTypo
@@ -37,16 +38,27 @@ fun HomeView(
     searchQuery: String,
     modifier: Modifier = Modifier,
     onViewAllCategories: () -> Unit = {},
+    onProductClick: ((String) -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel, onViewAllCategories, onProductClick) {
         viewModel.uiEvents.collect { event ->
             when (event) {
                 HomeUIEvents.NavigateToCategoriesEvent -> onViewAllCategories()
+                is HomeUIEvents.NavigateToProductDetailsEvent -> {
+                    if (onProductClick != null) {
+                        onProductClick(event.productId)
+                    } else {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = resources.getString(R.string.home_product_coming_soon),
+                        )
+                    }
+                }
                 is HomeUIEvents.ShowMessageEvent -> {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(

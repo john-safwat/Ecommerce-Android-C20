@@ -20,4 +20,14 @@ object PriceFormatter {
         rating: Double,
         locale: Locale = Locale.getDefault(),
     ): String = String.format(locale, "%.1f", rating)
+
+    fun formatCount(
+        count: Long,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val formatter = NumberFormat.getIntegerInstance(locale).apply {
+            isGroupingUsed = true
+        }
+        return formatter.format(count)
+    }
 }

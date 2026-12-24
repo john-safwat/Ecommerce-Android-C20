@@ -32,10 +32,27 @@
     <string name="product_price_egp">%1$s ج.م</string>
     <string name="product_review_rating">التقييم (%1$s)</string>
 
+    <!-- Product Details Screen -->
+    <string name="product_details_title">تفاصيل المنتج</string>
+    <string name="product_details_sold_count">تم بيع %1$s</string>
+    <string name="product_details_rating_summary">%1$s (%2$s)</string>
+    <string name="product_details_description">الوصف</string>
+    <string name="product_details_read_more">اقرأ المزيد</string>
+    <string name="product_details_read_less">عرض أقل</string>
+    <string name="product_details_total_price">السعر الإجمالي</string>
+    <string name="product_details_add_to_cart">أضف إلى السلة</string>
+    <string name="product_details_out_of_stock">غير متوفر حالياً</string>
+    <string name="product_details_error_title">تعذّر تحميل تفاصيل المنتج</string>
+    <string name="product_details_search_coming_soon">البحث قريباً</string>
+
     <!-- Accessibility Content Descriptions -->
     <string name="cd_route_logo">شعار روت</string>
     <string name="cd_open_cart">فتح سلة التسوق</string>
     <string name="cd_clear_search">مسح البحث</string>
+    <string name="cd_search">بحث</string>
+    <string name="cd_decrease_quantity">إنقاص الكمية</string>
+    <string name="cd_increase_quantity">زيادة الكمية</string>
+    <string name="cd_product_image_slide">صورة %1$s رقم %2$d من %3$d</string>
     <string name="cd_home_banner">بانر ترويجي %1$d</string>
     <string name="cd_add_to_favorites">إضافة إلى المفضلة</string>
     <string name="cd_remove_from_favorites">إزالة من المفضلة</string>
