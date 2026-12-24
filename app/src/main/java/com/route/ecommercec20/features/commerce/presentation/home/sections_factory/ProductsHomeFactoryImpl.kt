@@ -26,9 +26,13 @@ import com.route.ecommercec20.features.commerce.domain.enitites.Product
 
 class ProductsHomeFactoryImpl(
     private val favoriteProductIds: Set<String> = emptySet(),
+    private val cartQuantities: Map<String, Int> = emptyMap(),
     private val onProductClick: (Product) -> Unit = {},
     private val onFavoriteClick: (Product) -> Unit = {},
     private val onAddToCartClick: (Product) -> Unit = {},
+    private val onIncrementCartClick: (Product) -> Unit = onAddToCartClick,
+    private val onDecrementCartClick: (Product) -> Unit = {},
+    private val onRemoveFromCartClick: (Product) -> Unit = {},
     private val onRetryClick: () -> Unit = {},
 ) : HomeSectionsFactory<HomeSection.ProductsSection> {
     override val sectionClass = HomeSection.ProductsSection::class.java
@@ -72,9 +76,13 @@ class ProductsHomeFactoryImpl(
                             .takeIf { it > 0.0 && it < product.price },
                         rating = product.rating,
                         isFavorite = product.id in favoriteProductIds,
+                        cartQuantity = cartQuantities[product.id] ?: 0,
                         onClick = { onProductClick(product) },
                         onFavoriteClick = { onFavoriteClick(product) },
                         onAddToCartClick = { onAddToCartClick(product) },
+                        onIncrementCartClick = { onIncrementCartClick(product) },
+                        onDecrementCartClick = { onDecrementCartClick(product) },
+                        onRemoveFromCartClick = { onRemoveFromCartClick(product) },
                         testTag = "home_product_${product.id}",
                         modifier = Modifier.width(176.dp),
                     )

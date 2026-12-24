@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -60,6 +62,10 @@ fun ProductCard(
     priceAfterDiscount: Double? = null,
     isFavorite: Boolean = false,
     isAddingToCart: Boolean = false,
+    cartQuantity: Int = 0,
+    onIncrementCartClick: () -> Unit = onAddToCartClick,
+    onDecrementCartClick: () -> Unit = {},
+    onRemoveFromCartClick: () -> Unit = {},
     testTag: String? = null,
 ) {
     val hasDiscount = priceAfterDiscount != null && priceAfterDiscount > 0.0 && priceAfterDiscount < price
@@ -162,10 +168,11 @@ fun ProductCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -174,6 +181,8 @@ fun ProductCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         Icon(
                             imageVector = Icons.Rounded.Star,
@@ -183,11 +192,21 @@ fun ProductCard(
                         )
                     }
 
-                    AddToCartCircleButton(
-                        isLoading = isAddingToCart,
-                        onClick = onAddToCartClick,
-                        testTag = testTag?.let { "${it}_add_to_cart" },
-                    )
+                    if (cartQuantity <= 0) {
+                        AddToCartCircleButton(
+                            isLoading = isAddingToCart,
+                            onClick = onAddToCartClick,
+                            testTag = testTag?.let { "${it}_add_to_cart" },
+                        )
+                    } else {
+                        InlineCartStepper(
+                            quantity = cartQuantity,
+                            onDecrementClick = onDecrementCartClick,
+                            onIncrementClick = onIncrementCartClick,
+                            onRemoveClick = onRemoveFromCartClick,
+                            testTag = testTag,
+                        )
+                    }
                 }
             }
         }
@@ -227,6 +246,75 @@ private fun AddToCartCircleButton(
     }
 }
 
+@Composable
+private fun InlineCartStepper(
+    quantity: Int,
+    onDecrementClick: () -> Unit,
+    onIncrementClick: () -> Unit,
+    onRemoveClick: () -> Unit,
+    testTag: String?,
+) {
+    val isSingleItem = quantity <= 1
+    val leadingIcon = if (isSingleItem) Icons.Outlined.DeleteOutline else Icons.Rounded.Remove
+    val leadingCd = stringResource(
+        if (isSingleItem) R.string.cd_remove_from_cart else R.string.cd_decrease_quantity,
+    )
+    val onLeadingClick = if (isSingleItem) onRemoveClick else onDecrementClick
+
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Row(
+            modifier = Modifier.height(32.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .then(if (testTag != null) Modifier.testTag("${testTag}_decrement") else Modifier)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onLeadingClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = leadingCd,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+
+            Text(
+                text = quantity.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimary,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(horizontal = 2.dp)
+                    .then(if (testTag != null) Modifier.testTag("${testTag}_quantity") else Modifier),
+            )
+
+            Box(
+                modifier = Modifier
+                    .then(if (testTag != null) Modifier.testTag("${testTag}_increment") else Modifier)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onIncrementClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.cd_increase_quantity),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun ProductCardPreview() {
@@ -240,6 +328,56 @@ private fun ProductCardPreview() {
             imageUrl = "",
             price = 1500.0,
             rating = 4.8,
+            onClick = {},
+            onFavoriteClick = {},
+            onAddToCartClick = {},
+            modifier = Modifier
+                .padding(16.dp)
+                .width(176.dp),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProductCardInCartSinglePreview() {
+    MaterialTheme(
+        colorScheme = AppTheme.ColorScheme,
+        typography = AppTypo(),
+        shapes = AppTheme.shapes,
+    ) {
+        ProductCard(
+            title = "Nike Air Jordan Classic",
+            imageUrl = "",
+            price = 1500.0,
+            rating = 4.8,
+            cartQuantity = 1,
+            onClick = {},
+            onFavoriteClick = {},
+            onAddToCartClick = {},
+            modifier = Modifier
+                .padding(16.dp)
+                .width(176.dp),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProductCardInCartMultiplePreview() {
+    MaterialTheme(
+        colorScheme = AppTheme.ColorScheme,
+        typography = AppTypo(),
+        shapes = AppTheme.shapes,
+    ) {
+        ProductCard(
+            title = "Nike Air Jordan Classic",
+            imageUrl = "",
+            price = 1500.0,
+            priceAfterDiscount = 1200.0,
+            rating = 4.6,
+            isFavorite = true,
+            cartQuantity = 3,
             onClick = {},
             onFavoriteClick = {},
             onAddToCartClick = {},

@@ -82,6 +82,7 @@
     <string name="cd_add_to_favorites">إضافة إلى المفضلة</string>
     <string name="cd_remove_from_favorites">إزالة من المفضلة</string>
     <string name="cd_add_to_cart">إضافة إلى السلة</string>
+    <string name="cd_remove_from_cart">إزالة من السلة</string>
     <string name="cd_category_banner">بانر ترويجي لفئة %1$s</string>
     <string name="cd_subcategory_item">الفئة الفرعية %1$s</string>
 </resources>

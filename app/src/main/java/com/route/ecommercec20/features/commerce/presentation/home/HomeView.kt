@@ -30,6 +30,7 @@ import com.route.ecommercec20.features.commerce.domain.enitites.BANNERS_INDEX
 import com.route.ecommercec20.features.commerce.domain.enitites.CATEGORIES_INDEX
 import com.route.ecommercec20.features.commerce.domain.enitites.Category
 import com.route.ecommercec20.features.commerce.domain.enitites.HomeSection
+import com.route.ecommercec20.features.commerce.domain.enitites.Product
 import com.route.ecommercec20.features.commerce.presentation.home.sections_factory.BannersHomeFactoryImpl
 import com.route.ecommercec20.features.commerce.presentation.home.sections_factory.CategoriesHomeFactoryImpl
 import com.route.ecommercec20.features.commerce.presentation.home.sections_factory.ProductsHomeFactoryImpl
@@ -41,6 +42,10 @@ fun HomeView(
     onViewAllCategories: () -> Unit = {},
     onCategoryClick: ((Category) -> Unit)? = null,
     onProductClick: ((String) -> Unit)? = null,
+    cartQuantities: Map<String, Int> = emptyMap(),
+    onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
+    onRemoveFromCart: ((productId: String) -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -85,6 +90,10 @@ fun HomeView(
         state = state,
         onAction = viewModel::doAction,
         snackbarHostState = snackbarHostState,
+        cartQuantities = cartQuantities,
+        onAddToCart = onAddToCart,
+        onUpdateCartQuantity = onUpdateCartQuantity,
+        onRemoveFromCart = onRemoveFromCart,
         modifier = modifier,
     )
 }
@@ -94,6 +103,10 @@ private fun HomeContent(
     state: HomeState,
     onAction: (HomeActions) -> Unit,
     snackbarHostState: SnackbarHostState,
+    cartQuantities: Map<String, Int> = emptyMap(),
+    onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
+    onRemoveFromCart: ((productId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val bannersFactory = remember(onAction) {
@@ -109,12 +122,45 @@ private fun HomeContent(
             onRetryClick = { onAction(HomeActions.LoadHomeDataAction) },
         )
     }
-    val productsFactory = remember(state.favoriteProductIds, onAction) {
+    val productsFactory = remember(
+        state.favoriteProductIds,
+        cartQuantities,
+        onAction,
+        onAddToCart,
+        onUpdateCartQuantity,
+        onRemoveFromCart,
+    ) {
         ProductsHomeFactoryImpl(
             favoriteProductIds = state.favoriteProductIds,
+            cartQuantities = cartQuantities,
             onProductClick = { product -> onAction(HomeActions.ClickProductAction(product)) },
             onFavoriteClick = { product -> onAction(HomeActions.ToggleFavoriteAction(product)) },
-            onAddToCartClick = { product -> onAction(HomeActions.AddToCartAction(product)) },
+            onAddToCartClick = { product ->
+                if (onAddToCart != null) {
+                    onAddToCart(product.id, product.activePrice())
+                } else {
+                    onAction(HomeActions.AddToCartAction(product))
+                }
+            },
+            onIncrementCartClick = { product ->
+                val currentQty = cartQuantities[product.id] ?: 0
+                if (onUpdateCartQuantity != null && currentQty > 0) {
+                    onUpdateCartQuantity(product.id, currentQty + 1)
+                } else if (onAddToCart != null) {
+                    onAddToCart(product.id, product.activePrice())
+                } else {
+                    onAction(HomeActions.AddToCartAction(product))
+                }
+            },
+            onDecrementCartClick = { product ->
+                val currentQty = cartQuantities[product.id] ?: 0
+                if (onUpdateCartQuantity != null && currentQty > 1) {
+                    onUpdateCartQuantity(product.id, currentQty - 1)
+                }
+            },
+            onRemoveFromCartClick = { product ->
+                onRemoveFromCart?.invoke(product.id)
+            },
             onRetryClick = { onAction(HomeActions.LoadHomeDataAction) },
         )
     }
@@ -159,6 +205,9 @@ private fun HomeContent(
         )
     }
 }
+
+private fun Product.activePrice(): Double =
+    if (priceAfterDiscount > 0.0 && priceAfterDiscount < price) priceAfterDiscount else price
 
 @Preview(showBackground = true)
 @Composable

@@ -51,6 +51,11 @@ fun ProductListView(
     modifier: Modifier = Modifier,
     onProductClick: ((String) -> Unit)? = null,
     onCartClick: (() -> Unit)? = null,
+    cartItemCount: Int = 0,
+    cartQuantities: Map<String, Int> = emptyMap(),
+    onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
+    onRemoveFromCart: ((productId: String) -> Unit)? = null,
     viewModel: ProductListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -94,6 +99,11 @@ fun ProductListView(
         state = state,
         onAction = viewModel::doAction,
         snackbarHostState = snackbarHostState,
+        cartItemCount = cartItemCount,
+        cartQuantities = cartQuantities,
+        onAddToCart = onAddToCart,
+        onUpdateCartQuantity = onUpdateCartQuantity,
+        onRemoveFromCart = onRemoveFromCart,
         modifier = modifier,
     )
 }
@@ -109,6 +119,11 @@ internal fun ProductListContent(
     state: ProductListState,
     onAction: (ProductListActions) -> Unit,
     snackbarHostState: SnackbarHostState,
+    cartItemCount: Int = 0,
+    cartQuantities: Map<String, Int> = emptyMap(),
+    onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
+    onRemoveFromCart: ((productId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -135,6 +150,7 @@ internal fun ProductListContent(
                     onAction(ProductListActions.UpdateSearchQueryAction(query))
                 },
                 onCartClick = { onAction(ProductListActions.ClickCartAction) },
+                cartItemCount = cartItemCount,
                 onBackClick = { onAction(ProductListActions.ClickBackAction) },
                 title = headerTitle,
             )
@@ -148,6 +164,10 @@ internal fun ProductListContent(
             ProductListBody(
                 state = state,
                 onAction = onAction,
+                cartQuantities = cartQuantities,
+                onAddToCart = onAddToCart,
+                onUpdateCartQuantity = onUpdateCartQuantity,
+                onRemoveFromCart = onRemoveFromCart,
             )
         }
     }
@@ -157,6 +177,10 @@ internal fun ProductListContent(
 private fun ProductListBody(
     state: ProductListState,
     onAction: (ProductListActions) -> Unit,
+    cartQuantities: Map<String, Int>,
+    onAddToCart: ((productId: String, unitPrice: Double) -> Unit)?,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)?,
+    onRemoveFromCart: ((productId: String) -> Unit)?,
 ) {
     when (state.products.status) {
         Status.INITIAL,
@@ -182,6 +206,10 @@ private fun ProductListBody(
                     products = filtered,
                     state = state,
                     onAction = onAction,
+                    cartQuantities = cartQuantities,
+                    onAddToCart = onAddToCart,
+                    onUpdateCartQuantity = onUpdateCartQuantity,
+                    onRemoveFromCart = onRemoveFromCart,
                 )
             }
         }
@@ -226,6 +254,10 @@ private fun ProductListGrid(
     products: List<Product>,
     state: ProductListState,
     onAction: (ProductListActions) -> Unit,
+    cartQuantities: Map<String, Int>,
+    onAddToCart: ((productId: String, unitPrice: Double) -> Unit)?,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)?,
+    onRemoveFromCart: ((productId: String) -> Unit)?,
 ) {
     val gridState = rememberLazyGridState()
     val shouldLoadMore by remember(
@@ -267,6 +299,12 @@ private fun ProductListGrid(
             .testTag("product_list_grid"),
     ) {
         items(items = products, key = { it.id }) { product ->
+            val currentQty = cartQuantities[product.id] ?: 0
+            val activePrice = if (product.priceAfterDiscount > 0.0 && product.priceAfterDiscount < product.price) {
+                product.priceAfterDiscount
+            } else {
+                product.price
+            }
             ProductCard(
                 title = product.name,
                 subtitle = product.description,
@@ -276,9 +314,33 @@ private fun ProductListGrid(
                     .takeIf { it > 0.0 && it < product.price },
                 rating = product.rating,
                 isFavorite = product.id in state.favoriteProductIds,
+                cartQuantity = currentQty,
                 onClick = { onAction(ProductListActions.ClickProductAction(product)) },
                 onFavoriteClick = { onAction(ProductListActions.ToggleFavoriteAction(product)) },
-                onAddToCartClick = { onAction(ProductListActions.AddToCartAction(product)) },
+                onAddToCartClick = {
+                    if (onAddToCart != null) {
+                        onAddToCart(product.id, activePrice)
+                    } else {
+                        onAction(ProductListActions.AddToCartAction(product))
+                    }
+                },
+                onIncrementCartClick = {
+                    if (onUpdateCartQuantity != null && currentQty > 0) {
+                        onUpdateCartQuantity(product.id, currentQty + 1)
+                    } else if (onAddToCart != null) {
+                        onAddToCart(product.id, activePrice)
+                    } else {
+                        onAction(ProductListActions.AddToCartAction(product))
+                    }
+                },
+                onDecrementCartClick = {
+                    if (onUpdateCartQuantity != null && currentQty > 1) {
+                        onUpdateCartQuantity(product.id, currentQty - 1)
+                    }
+                },
+                onRemoveFromCartClick = {
+                    onRemoveFromCart?.invoke(product.id)
+                },
                 testTag = "product_list_item_${product.id}",
             )
         }
