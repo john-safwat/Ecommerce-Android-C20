@@ -53,7 +53,7 @@ All ViewModels extend `com.route.ecommercec20.core.base.BaseViewModel<S, A, UIE>
 - **`UIE` (UI Event):** One-shot events (navigation, snackbars) emitted via `uiEvents: SharedFlow<UIE>`.
 - **`Resources<T>`:** Wrapper sealed class (`Initial`, `Loading`, `Success(data)`, `Error(appError)`) embedded in screen states for async operations.
 
-> **Architectural Hardening Note:** In `core/base/BaseViewModel.kt`, `emitNavigation()` currently launches on `CoroutineScope(Dispatchers.IO)`. Migrate this to `viewModelScope.launch { _events.emit(event) }` to prevent coroutine leaks when a ViewModel is cleared.
+> **Note:** `BaseViewModel.emitNavigation()` launches on `viewModelScope.launch { _events.emit(event) }` so event emission is properly scoped to the ViewModel lifecycle. Unused `features.auth.*` imports were also removed from `BaseViewModel.kt` to preserve the `core/` → `features/` boundary.
 
 ---
 
@@ -75,7 +75,9 @@ com.route.ecommercec20/
 │   │   ├── FavoriteCircleButton.kt         # [Implemented] Reusable 32.dp circular heart toggle button
 │   │   ├── ProductCard.kt                  # [Implemented] Pure core/ reusable product card (Coil 3)
 │   │   ├── shimmer/ShimmerModifier.kt      # [Implemented] Modifier.shimmerEffect() skeleton animation
-│   │   └── QuantityStepper.kt              # [Planned] Reusable pill (- count +) control
+│   │   ├── RouteTopAppBar.kt               # [Implemented] Center-aligned top bar with back, search & badged cart
+│   │   ├── QuantityStepperPill.kt          # [Implemented] Reusable primary pill (- count +) control
+│   │   └── StickyPriceCheckoutBar.kt       # [Implemented] Elevated sticky bottom total price + CTA bar
 │   ├── datastore/
 │   │   └── LocalStorageService.kt          # DataStore<Preferences> wrapper (TOKEN, USER)
 │   ├── di/
@@ -115,7 +117,7 @@ com.route.ecommercec20/
     │       │   └── sections_factory/       # HomeSectionsFactory, Banners/Categories/ProductsHomeFactoryImpl
     │       ├── categories/                 # [Implemented] CategoriesView, CategoriesViewModel, CategoriesState, CategoriesActions, CategoriesComposables, CategoriesStateViews
     │       ├── product_list/               # [Planned] ProductListView, ProductListViewModel
-    │       └── product_details/            # [Planned] ProductDetailsView, ProductDetailsViewModel
+    │       └── product_details/            # [Implemented] ProductDetailsView, ProductDetailsViewModel, ProductDetailsState, ProductDetailsActions, ProductDetailsComposables, ProductDetailsStateViews
     ├── wishlist/
     │   ├── data/                           # [Planned] WishlistApiClient, DTOs, WishlistRepoImpl
     │   ├── domain/                         # [Planned] WishlistRepo, GetWishlistUseCase, ToggleWishlistUseCase
@@ -169,6 +171,7 @@ data class CheckoutRoute(val cartId: String, val totalPrice: Double)
 Currently implemented routes in `core/routes/AppRoutes.kt` are `LoginRoute`, `RegisterRoute`, and `HomeRoute` (see [03-routing.md](./03-routing.md) and [13-feature-home-shell.md](./13-feature-home-shell.md)).
 
 - `composable<HomeRoute>` in `MainActivity.kt` renders `MainShellView` (`features/commerce/presentation/main/MainShellView.kt`), passing the four feature tab screens via slot lambdas (`homeContent`, `categoriesContent`, `wishlistContent`, `profileContent`) so `commerce`, `wishlist`, and `profile` never import each other.
+- `HomeView.onProductClick` navigates to `ProductDetailsRoute(productId)` pushed above `HomeRoute` (bottom bar hidden; see [13-feature-product-details.md](./13-feature-product-details.md)).
 - `HomeTab` (`HOME`, `CATEGORIES`, `WISHLIST`, `PROFILE`) drives `RouteBottomNavBar` and toggles `RouteBrandHeader` via `AnimatedVisibility(visible = selectedTab.showsSearchHeader)` (`PROFILE` sets `showsSearchHeader = false`).
 - `selectedTab` and `searchQuery` survive configuration changes via `rememberSaveable`; per-tab UI state is preserved via `rememberSaveableStateHolder().SaveableStateProvider(key = selectedTab.name)`.
 - `BackHandler(enabled = selectedTab != HomeTab.HOME)` returns non-Home tabs to `HomeTab.HOME` before exiting.
@@ -253,24 +256,25 @@ data class SubCategory(
     val imageUrl: String? = null
 )
 
+// Implemented in features/commerce/domain/enitites/Product.kt (unified entity — NO separate ProductDetails entity)
 data class Product(
     val id: String,
-    val title: String,
-    val description: String,
+    val name: String,
+    val image: String,
     val price: Double,
-    val priceAfterDiscount: Double?,
-    val imageCoverUrl: String,
-    val images: List<String>,
-    val ratingsAverage: Double,
-    val ratingsQuantity: Int,
-    val sold: Int,
-    val quantityInStock: Int,
-    val categoryId: String,
-    val availableSizes: List<String> = emptyList(),
-    val availableColors: List<Long> = emptyList() // ARGB color hexes
+    val priceAfterDiscount: Double,
+    val rating: Double,
+    val description: String = "",
+    val images: List<String> = emptyList(),
+    val ratingsQuantity: Int = 0,
+    val sold: Long = 0L,
+    val quantityInStock: Int = 0,
+    val categoryName: String = "",
+    val brandName: String = "",
 ) {
-    val effectivePrice: Double get() = priceAfterDiscount ?: price
-    val hasDiscount: Boolean get() = priceAfterDiscount != null && priceAfterDiscount < price
+    val hasDiscount: Boolean get() = priceAfterDiscount > 0.0 && priceAfterDiscount < price
+    val effectivePrice: Double get() = if (hasDiscount) priceAfterDiscount else price
+    val isInStock: Boolean get() = quantityInStock > 0
 }
 
 data class Cart(
@@ -393,31 +397,50 @@ sealed interface ProductListAction {
 ```
 
 ### 6.3 Product Details Screen
+> **Design Decisions:** Uses the unified `Product` entity directly (no separate `ProductDetails` entity). **Size & Color selectors were intentionally removed** because the Route E-Commerce API (`/api/v1/products/{id}`) does not return variant metadata. In Option 1 scope, wishlist toggling is local in-memory state and Add to Cart / Search / Cart header actions show localized "coming soon" snackbars.
+
 ```kotlin
 data class ProductDetailsState(
     val product: Resources<Product> = Resources.Initial(),
     val isWishlisted: Boolean = false,
     val quantity: Int = 1,
-    val selectedSize: String? = null,
-    val selectedColorHex: Long? = null,
     val isDescriptionExpanded: Boolean = false,
-    val addToCartStatus: Resources<Unit> = Resources.Initial()
+    val addToCartStatus: Resources<Unit> = Resources.Initial(),
 ) {
+    val maxQuantity: Int
+        get() = product.data?.quantityInStock?.coerceAtLeast(1) ?: 1
+
     val totalPrice: Double
         get() = (product.data?.effectivePrice ?: 0.0) * quantity
+
+    val canDecrement: Boolean
+        get() = (product.data?.isInStock == true) && quantity > 1
+
+    val canIncrement: Boolean
+        get() = (product.data?.isInStock == true) && quantity < maxQuantity
 }
 
-sealed interface ProductDetailsAction {
-    data class LoadProduct(val productId: String) : ProductDetailsAction
-    data object IncrementQuantity : ProductDetailsAction
-    data object DecrementQuantity : ProductDetailsAction
-    data class SelectSize(val size: String) : ProductDetailsAction
-    data class SelectColor(val colorHex: Long) : ProductDetailsAction
-    data object ToggleDescription : ProductDetailsAction
-    data object ToggleWishlist : ProductDetailsAction
-    data object AddToCart : ProductDetailsAction
+sealed interface ProductDetailsActions {
+    data object RetryLoadProductAction : ProductDetailsActions
+    data object IncrementQuantityAction : ProductDetailsActions
+    data object DecrementQuantityAction : ProductDetailsActions
+    data object ToggleDescriptionAction : ProductDetailsActions
+    data object ToggleWishlistAction : ProductDetailsActions
+    data object AddToCartAction : ProductDetailsActions
+    data object NavigateBackAction : ProductDetailsActions
+    data object ClickSearchAction : ProductDetailsActions
+    data object ClickCartAction : ProductDetailsActions
+}
+
+sealed interface ProductDetailsUIEvents {
+    data object NavigateBackEvent : ProductDetailsUIEvents
+    data object NavigateToSearchEvent : ProductDetailsUIEvents
+    data object NavigateToCartEvent : ProductDetailsUIEvents
+    data class ShowMessageEvent(@param:StringRes val messageResId: Int) : ProductDetailsUIEvents
+    data class ShowErrorEvent(val error: AppError) : ProductDetailsUIEvents
 }
 ```
+See [13-feature-product-details.md](./13-feature-product-details.md) for full `ProductDetailsViewModel`, image carousel, `testTag`s, Option 1 scope, and security hardening details.
 
 ### 6.4 Wishlist Screen
 ```kotlin
@@ -484,7 +507,8 @@ sequenceDiagram
     end
 ```
 
-### 7.2 Add to Cart & Cart Synchronization (Cart v2)
+### 7.2 Add to Cart & Cart Synchronization (Cart v2) — *Planned Integration*
+> Note: Currently in Option 1 scope, `ProductDetailsActions.AddToCartAction` guards `product.isInStock` and emits `ShowMessageEvent(R.string.home_cart_coming_soon)`. The sequence below documents the target Cart v2 integration.
 ```mermaid
 sequenceDiagram
     participant UI as ProductDetailsView
@@ -538,14 +562,15 @@ The current project already includes Compose BOM, Material 3, Hilt, Retrofit, Gs
 | Expired / Invalid JWT (`401`) | `AppError.UnauthorizedError` | Clear DataStore token, emit global session-expired event, redirect to `LoginRoute` |
 | Duplicate Registration (`409`) | `AppError.ConflictError` | Display backend `"Account Already Exists"` message |
 | Empty Cart / Wishlist / Search | `Resources.Success(emptyList())` | Dedicated empty-state Composable with primary CTA |
-| Missing Variant Metadata | `availableSizes` / `availableColors` empty | Hide Size/Color selector sections gracefully instead of rendering empty rows |
+| Missing Variant Metadata | Route API omits size/color variants | Size & Color selectors are intentionally omitted from `ProductDetailsView` (see [13-feature-product-details.md](./13-feature-product-details.md)) |
+| Invalid `productId` Route Arg | `AppError.BadRequestError` | Rejected early by `String.isValidProductId()` (`^[a-zA-Z0-9_-]{1,64}$`) in both ViewModel and Repository with retryable error state |
 
 ---
 
 ## 10. Testing Strategy
 
 1. **Unit Tests (`app/src/test`):**
-   - `ValidationTest`: Verify `isValidEmail()`, `isValidPassword()`, `isValidName()`, `isValidPhone()` (Egyptian prefixes `010/011/012/015`).
+   - `ValidationTest`: Verify `isValidEmail()`, `isValidPassword()`, `isValidName()`, `isValidPhone()` (Egyptian prefixes `010/011/012/015`), and `isValidProductId()` (`^[a-zA-Z0-9_-]{1,64}$`).
    - `ErrorParserTest`: Verify `safeCall` maps `400`, `401`, `409`, `500`, `UnknownHostException`, `SocketTimeoutException`, and `JsonParseException` accurately.
    - `MapperTest`: Verify `ProductDto` → `Product` (discount math, null safety) and `CartResponseDto` → `Cart`.
    - `ViewModelTest`: Verify `LoginViewModel`, `CategoriesViewModel`, `ProductDetailsViewModel` (total price math, min quantity = 1), `WishlistViewModel`, and `CartViewModel` using `runTest` + `Turbine`.

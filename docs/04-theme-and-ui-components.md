@@ -162,16 +162,75 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
   ```
 - **Purpose:** Infinite linear-gradient shimmer animation (`1200ms`, `surfaceContainer` → `surfaceContainerHigh` → `surfaceContainer`) for loading skeleton placeholders.
 
-### 2.8 `PriceFormatter` (`core/utils/`)
+### 2.8 `RouteTopAppBar`
+- **File:** `app/src/main/java/com/route/ecommercec20/core/composobles/RouteTopAppBar.kt`
+- **Signature:**
+  ```kotlin
+  @OptIn(ExperimentalMaterial3Api::class)
+  @Composable
+  fun RouteTopAppBar(
+      title: String,
+      onBackClick: () -> Unit,
+      modifier: Modifier = Modifier,
+      onSearchClick: (() -> Unit)? = null,
+      onCartClick: (() -> Unit)? = null,
+      cartItemCount: Int = 0,
+  )
+  ```
+- **Purpose:** Center-aligned Material 3 top app bar with `48.dp` RTL-aware back arrow (`Icons.AutoMirrored.Rounded.ArrowBack`), single-line ellipsized `headlineSmall` title, optional search action button, and optional cart action button with `BadgedBox` count (hidden at `0`, capped at `"99+"`).
+- **Previews:** `RouteTopAppBarWithActionsPreview`, `RouteTopAppBarMinimalPreview`.
+
+### 2.9 `QuantityStepperPill`
+- **File:** `app/src/main/java/com/route/ecommercec20/core/composobles/QuantityStepperPill.kt`
+- **Signature:**
+  ```kotlin
+  @Composable
+  fun QuantityStepperPill(
+      quantity: Int,
+      onDecrement: () -> Unit,
+      onIncrement: () -> Unit,
+      modifier: Modifier = Modifier,
+      canDecrement: Boolean = quantity > 1,
+      canIncrement: Boolean = true,
+      enabled: Boolean = true,
+      testTagPrefix: String? = null,
+  )
+  ```
+- **Purpose:** Primary-filled pill (`extraLarge` shape, `minWidth = 122.dp`) quantity stepper with `48.dp` decrement/increment `IconButton` touch targets, centered quantity readout, disabled/bound visual dimming, and optional `<prefix>_decrement`, `<prefix>_value`, `<prefix>_increment` test tags.
+- **Previews:** `QuantityStepperPillPreview`, `QuantityStepperPillDisabledPreview`.
+
+### 2.10 `StickyPriceCheckoutBar`
+- **File:** `app/src/main/java/com/route/ecommercec20/core/composobles/StickyPriceCheckoutBar.kt`
+- **Signature:**
+  ```kotlin
+  @Composable
+  fun StickyPriceCheckoutBar(
+      totalLabel: String,
+      formattedTotalPrice: String,
+      ctaLabel: String,
+      onCtaClick: () -> Unit,
+      modifier: Modifier = Modifier,
+      leadingIcon: ImageVector? = null,
+      isLoading: Boolean = false,
+      enabled: Boolean = true,
+      priceTestTag: String? = null,
+      ctaTestTag: String? = null,
+  )
+  ```
+- **Purpose:** Elevated sticky bottom surface (`4.dp` shadow elevation, `navigationBarsPadding()`) displaying a total price label/amount column alongside a weighted `48.dp` pill CTA `Button` with optional leading icon, loading spinner (`CircularProgressIndicator`), and disabled styling.
+- **Previews:** `StickyPriceCheckoutBarPreview`, `StickyPriceCheckoutBarLoadingPreview`, `StickyPriceCheckoutBarDisabledPreview`.
+
+### 2.11 `PriceFormatter` (`core/utils/`)
 - **File:** `app/src/main/java/com/route/ecommercec20/core/utils/PriceFormatter.kt`
 - **Signatures:**
   ```kotlin
   object PriceFormatter {
       fun formatAmount(amount: Double, locale: Locale = Locale.getDefault()): String
       fun formatRating(rating: Double, locale: Locale = Locale.getDefault()): String
+      fun formatCount(count: Long, locale: Locale = Locale.getDefault()): String
   }
   ```
-- **Purpose:** Locale-aware number formatting utilities for prices (grouping enabled, `0..2` fraction digits) and 1-decimal product ratings (`"%.1f"`).
+- **Purpose:** Locale-aware number formatting utilities for prices (grouping enabled, `0..2` fraction digits), 1-decimal product ratings (`"%.1f"`), and grouped integer counts (sold/reviews).
 
 ---
 
@@ -216,6 +275,31 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
 | `categories_subcategories_error_view` | `CategoriesErrorView` | Subcategories error container |
 | `categories_subcategories_retry_button` | `CategoriesErrorView` | Retry button for subcategories |
 | `categories_subcategory_tile_<id>` | `SubcategoryGridTile` | Subcategory tile inside the 3-column grid |
+| `top_bar_back_button` | `RouteTopAppBar` | `48.dp` RTL-aware back navigation `IconButton` |
+| `top_bar_title` | `RouteTopAppBar` | Centered single-line top bar title |
+| `top_bar_search_button` | `RouteTopAppBar` | Optional search action `IconButton` |
+| `top_bar_cart_button` | `RouteTopAppBar` | Optional cart action `IconButton` |
+| `top_bar_cart_badge` | `RouteTopAppBar` | Optional cart item count `Badge` (visible when `cartItemCount > 0`) |
+| `screen_product_details` | `ProductDetailsView` (`ProductDetailsContent`) | Root `Scaffold` for Product Details (`testTagsAsResourceId = true`) |
+| `product_details_carousel` | `ProductImageCarousel` | `300.dp` rounded product image carousel container |
+| `product_details_image_<page>` | `ProductImageCarousel` | Individual Coil 3 `AsyncImage` slide in `HorizontalPager` |
+| `product_details_pager_indicators` | `ProductImageCarousel` | Animated pill dot indicator row (visible when `images.size > 1`) |
+| `product_details_favorite_button` | `ProductImageCarousel` / `FavoriteCircleButton` | Wishlist heart toggle overlay button |
+| `product_details_title` | `ProductTitlePriceSection` | 2-line ellipsized product title |
+| `product_details_price` | `ProductTitlePriceSection` | Active formatted EGP price |
+| `product_details_original_price` | `ProductTitlePriceSection` | Strikethrough original price (visible when `hasDiscount`) |
+| `product_details_sold_badge` | `ProductMetricsQuantityRow` | Pill badge displaying formatted sold count |
+| `product_details_rating` | `ProductMetricsQuantityRow` | Star icon + formatted rating and review count |
+| `product_details_quantity_decrement` | `QuantityStepperPill` (`testTagPrefix = "product_details_quantity"`) | Quantity decrement `IconButton` |
+| `product_details_quantity_value` | `QuantityStepperPill` | Current selected quantity text |
+| `product_details_quantity_increment` | `QuantityStepperPill` | Quantity increment `IconButton` |
+| `product_details_description_body` | `ProductDescriptionSection` | Expandable product description text (3 lines collapsed) |
+| `product_details_description_toggle` | `ProductDescriptionSection` | "Read More" / "Read Less" toggle (`minHeight = 48.dp`, visible on overflow/expanded) |
+| `product_details_total_price` | `StickyPriceCheckoutBar` | Live formatted total price (`effectivePrice * quantity`) |
+| `product_details_add_to_cart_button` | `StickyPriceCheckoutBar` | "Add to cart" / "Out of stock" CTA button |
+| `product_details_loading_shimmer` | `ProductDetailsLoadingShimmer` | Full-screen Product Details shimmer skeleton |
+| `product_details_error_view` | `ProductDetailsErrorView` | Centered error state container |
+| `product_details_retry_button` | `ProductDetailsErrorView` | Retry button (`minHeight = 48.dp`) |
 
 ---
 
@@ -266,3 +350,18 @@ Default strings live in `app/src/main/res/values/strings.xml` and Arabic RTL tra
 | `categories_products_coming_soon` | `Category products are coming soon` | `منتجات الفئة قريباً` |
 | `cd_category_banner` | `%1$s promotional banner` | `بانر ترويجي لفئة %1$s` |
 | `cd_subcategory_item` | `%1$s subcategory` | `الفئة الفرعية %1$s` |
+| `product_details_title` | `Product Details` | `تفاصيل المنتج` |
+| `product_details_sold_count` | `%1$s Sold` | `تم بيع %1$s` |
+| `product_details_rating_summary` | `%1$s (%2$s)` | `%1$s (%2$s)` |
+| `product_details_description` | `Description` | `الوصف` |
+| `product_details_read_more` | `Read More` | `اقرأ المزيد` |
+| `product_details_read_less` | `Read Less` | `عرض أقل` |
+| `product_details_total_price` | `Total price` | `السعر الإجمالي` |
+| `product_details_add_to_cart` | `Add to cart` | `أضف إلى السلة` |
+| `product_details_out_of_stock` | `Out of stock` | `غير متوفر حالياً` |
+| `product_details_error_title` | `Couldn't load product details` | `تعذّر تحميل تفاصيل المنتج` |
+| `product_details_search_coming_soon` | `Search is coming soon` | `البحث قريباً` |
+| `cd_search` | `Search` | `بحث` |
+| `cd_decrease_quantity` | `Decrease quantity` | `إنقاص الكمية` |
+| `cd_increase_quantity` | `Increase quantity` | `زيادة الكمية` |
+| `cd_product_image_slide` | `%1$s image %2$d of %3$d` | `صورة %1$s رقم %2$d من %3$d` |

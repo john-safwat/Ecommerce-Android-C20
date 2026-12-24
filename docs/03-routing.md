@@ -12,6 +12,7 @@
 | `LoginRoute` | `@Serializable object` | None | `LoginView` (`startDestination`) | Navigates to `RegisterRoute` or replaces stack on `HomeRoute` via `popUpTo<LoginRoute> { inclusive = true }` |
 | `RegisterRoute` | `@Serializable object` | None | `RegisterView` | Returns to `LoginRoute` via `navController.popBackStack()` |
 | `HomeRoute` | `@Serializable object` | None | `MainShellView` (4-tab shell) | Root authenticated destination; internal tab switching managed inside `MainShellView` |
+| `ProductDetailsRoute` | `@Serializable data class` | `productId: String` | `ProductDetailsView` (top-level, bottom bar hidden) | Pushed above `HomeRoute` / `ProductListRoute`; pops back to the previous destination via `navController.navigateUp()` |
 
 ---
 
@@ -31,6 +32,8 @@ flowchart LR
     end
 
     Home --> Shell
+    T1 -->|"onProductClick(productId)"| PD["ProductDetailsRoute → ProductDetailsView"]
+    PD -->|"onBackClick / navigateUp"| Prev["Previous destination<br/>(HomeRoute)"]
 ```
 
 ---
@@ -42,13 +45,35 @@ flowchart LR
 ```kotlin
 composable<HomeRoute> {
     MainShellView(
-        homeContent = { searchQuery -> HomeView(searchQuery = searchQuery) },
+        homeContent = { searchQuery, onViewAllCategories ->
+            HomeView(
+                searchQuery = searchQuery,
+                onViewAllCategories = onViewAllCategories,
+                onProductClick = { productId ->
+                    navController.navigate(ProductDetailsRoute(productId))
+                },
+            )
+        },
         categoriesContent = { searchQuery -> CategoriesView(searchQuery = searchQuery) },
         wishlistContent = { searchQuery -> WishlistView(searchQuery = searchQuery) },
         profileContent = { ProfileView() },
     )
 }
+composable<ProductDetailsRoute> {
+    ProductDetailsView(
+        onBackClick = { navController.navigateUp() },
+    )
+}
 ```
+
+### 3.1 `ProductDetailsRoute` Entry Points (Top-Level Pushed Route)
+`ProductDetailsRoute(productId: String)` is declared directly under `NavHost` (outside `MainShellView`), so the bottom navigation bar is hidden and `ProductDetailsView` renders its own `Scaffold`, `RouteTopAppBar`, and `StickyPriceCheckoutBar`.
+
+| Entry Point | Source Callback | Route Arguments Passed |
+| :--- | :--- | :--- |
+| Home product carousel card | `HomeView.onProductClick(productId)` | `productId = product.id` |
+
+> `ProductDetailsViewModel` reads `productId` type-safely via `savedStateHandle.toRoute<ProductDetailsRoute>().productId.trim()` and validates it against `String.isValidProductId()`. `onSearchClick` and `onCartClick` are omitted in `MainActivity.kt` and currently fall back to localized "coming soon" snackbars (`R.string.product_details_search_coming_soon`, `R.string.home_cart_coming_soon`). See [13-feature-product-details.md](./13-feature-product-details.md).
 
 ### Internal Shell Rules
 - **Tab enum:** `HomeTab` (`HOME`, `CATEGORIES`, `WISHLIST`, `PROFILE`) in `features/commerce/presentation/main/HomeTab.kt`.
