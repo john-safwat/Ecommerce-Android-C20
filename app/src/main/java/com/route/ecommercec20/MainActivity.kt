@@ -199,6 +199,11 @@ fun AppNavigation(cartViewModel: CartViewModel) {
                 composable<ProductDetailsRoute> {
                     ProductDetailsView(
                         onBackClick = { navController.navigateUp() },
+                        cartItemCount = cartState.totalItemCount,
+                        cartQuantities = cartQuantities,
+                        onAddToCart = onAddToCart,
+                        onUpdateCartQuantity = onUpdateCartQuantity,
+                        onRemoveFromCart = onRemoveFromCart,
                     )
                 }
             }

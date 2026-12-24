@@ -44,6 +44,11 @@ fun ProductDetailsView(
     modifier: Modifier = Modifier,
     onSearchClick: (() -> Unit)? = null,
     onCartClick: (() -> Unit)? = null,
+    cartItemCount: Int = 0,
+    cartQuantities: Map<String, Int> = emptyMap(),
+    onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
+    onRemoveFromCart: ((productId: String) -> Unit)? = null,
     viewModel: ProductDetailsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -92,6 +97,11 @@ fun ProductDetailsView(
         state = state,
         snackbarHostState = snackbarHostState,
         onAction = viewModel::doAction,
+        cartItemCount = cartItemCount,
+        cartQuantities = cartQuantities,
+        onAddToCart = onAddToCart,
+        onUpdateCartQuantity = onUpdateCartQuantity,
+        onRemoveFromCart = onRemoveFromCart,
         modifier = modifier,
     )
 }
@@ -103,9 +113,20 @@ internal fun ProductDetailsContent(
     snackbarHostState: SnackbarHostState,
     onAction: (ProductDetailsActions) -> Unit,
     modifier: Modifier = Modifier,
+    cartItemCount: Int = 0,
+    cartQuantities: Map<String, Int> = emptyMap(),
+    onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
+    onRemoveFromCart: ((productId: String) -> Unit)? = null,
 ) {
     val currentProduct = state.product.data
     val showBottomBar = state.product.status == Status.SUCCESS && currentProduct != null
+    val inCartQuantity = currentProduct?.let { cartQuantities[it.id] ?: 0 } ?: 0
+    val displayedTotalPrice = if (inCartQuantity > 0 && currentProduct != null) {
+        currentProduct.effectivePrice * inCartQuantity
+    } else {
+        state.totalPrice
+    }
 
     Scaffold(
         modifier = modifier
@@ -120,12 +141,13 @@ internal fun ProductDetailsContent(
                 onBackClick = { onAction(ProductDetailsActions.NavigateBackAction) },
                 onSearchClick = { onAction(ProductDetailsActions.ClickSearchAction) },
                 onCartClick = { onAction(ProductDetailsActions.ClickCartAction) },
+                cartItemCount = cartItemCount,
             )
         },
         bottomBar = {
             if (showBottomBar) {
-                val formattedTotal = remember(state.totalPrice) {
-                    PriceFormatter.formatAmount(state.totalPrice)
+                val formattedTotal = remember(displayedTotalPrice) {
+                    PriceFormatter.formatAmount(displayedTotalPrice)
                 }
                 StickyPriceCheckoutBar(
                     totalLabel = stringResource(id = R.string.product_details_total_price),
@@ -147,7 +169,13 @@ internal fun ProductDetailsContent(
                     },
                     isLoading = state.addToCartStatus.status == Status.LOADING,
                     enabled = currentProduct.isInStock,
-                    onCtaClick = { onAction(ProductDetailsActions.AddToCartAction) },
+                    onCtaClick = {
+                        if (onAddToCart != null) {
+                            onAddToCart(currentProduct.id, currentProduct.effectivePrice)
+                        } else {
+                            onAction(ProductDetailsActions.AddToCartAction)
+                        }
+                    },
                     priceTestTag = "product_details_total_price",
                     ctaTestTag = "product_details_add_to_cart_button",
                 )
@@ -177,6 +205,9 @@ internal fun ProductDetailsContent(
                         product = currentProduct,
                         state = state,
                         onAction = onAction,
+                        inCartQuantity = inCartQuantity,
+                        onUpdateCartQuantity = onUpdateCartQuantity,
+                        onRemoveFromCart = onRemoveFromCart,
                         modifier = Modifier.padding(paddingValues),
                     )
                 }
@@ -191,11 +222,26 @@ private fun ProductDetailsLoadedBody(
     state: ProductDetailsState,
     onAction: (ProductDetailsActions) -> Unit,
     modifier: Modifier = Modifier,
+    inCartQuantity: Int = 0,
+    onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
+    onRemoveFromCart: ((productId: String) -> Unit)? = null,
 ) {
     val images = remember(product.image, product.images) {
         product.images.ifEmpty {
             listOfNotNull(product.image.takeIf { it.isNotBlank() })
         }
+    }
+    val useCartStepper = inCartQuantity > 0 && onUpdateCartQuantity != null
+    val displayedQuantity = if (useCartStepper) inCartQuantity else state.quantity
+    val canDecrement = if (useCartStepper) {
+        product.isInStock && (inCartQuantity > 1 || onRemoveFromCart != null)
+    } else {
+        state.canDecrement
+    }
+    val canIncrement = if (useCartStepper) {
+        product.isInStock && inCartQuantity < state.maxQuantity
+    } else {
+        state.canIncrement
     }
 
     Column(
@@ -215,11 +261,30 @@ private fun ProductDetailsLoadedBody(
         16.VerticalSpacing()
         ProductMetricsQuantityRow(
             product = product,
-            quantity = state.quantity,
-            canDecrement = state.canDecrement,
-            canIncrement = state.canIncrement,
-            onDecrement = { onAction(ProductDetailsActions.DecrementQuantityAction) },
-            onIncrement = { onAction(ProductDetailsActions.IncrementQuantityAction) },
+            quantity = displayedQuantity,
+            canDecrement = canDecrement,
+            canIncrement = canIncrement,
+            onDecrement = {
+                if (useCartStepper) {
+                    if (inCartQuantity <= 1) {
+                        onRemoveFromCart?.invoke(product.id)
+                    } else {
+                        onUpdateCartQuantity(product.id, inCartQuantity - 1)
+                    }
+                } else {
+                    onAction(ProductDetailsActions.DecrementQuantityAction)
+                }
+            },
+            onIncrement = {
+                if (useCartStepper) {
+                    onUpdateCartQuantity(
+                        product.id,
+                        (inCartQuantity + 1).coerceAtMost(state.maxQuantity),
+                    )
+                } else {
+                    onAction(ProductDetailsActions.IncrementQuantityAction)
+                }
+            },
         )
         if (product.description.isNotBlank()) {
             24.VerticalSpacing()
